@@ -1772,8 +1772,11 @@ function openFixedDateForm(f, defDate, minD, maxD){
   document.getElementById('mClose').onclick = cancel;
   document.getElementById('fxCancel').onclick = cancel;
   document.getElementById('fxSave').onclick = async ()=>{
+    const saveBtn = document.getElementById('fxSave');
+    if(saveBtn.disabled) return;
     const d = document.getElementById('fxDate').value;
     if(!d){ document.getElementById('fxErr').textContent='日付を選んでください'; return; }
+    saveBtn.disabled = true;
     const cat = await getFixedCostCategoryId();
     await addDoc(collection(db,'users',state.uid,'transactions'), { type:'expense', category:cat, amount:f.amount, date:d, memo:f.name, accountId:f.accountId||'', fixedCostId:f.id, createdAt:Date.now() });
     closeModal();
