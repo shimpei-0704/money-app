@@ -55,27 +55,6 @@
   .period-sticky{ position:sticky; top:0; z-index:20; background:var(--bg); margin:-18px -16px 10px; padding:10px 16px 2px; border-bottom:1px solid var(--border); }
   .trend-arrow{ flex:0 0 28px; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:8px; font-size:18px; cursor:pointer; }
 
-  /* ---- PC表示(画面の幅が900px以上) ---- */
-  @media (min-width:900px){
-    #app{ max-width:none; margin:0 0 0 190px; }
-    #screenArea{ max-width:1250px; padding:24px 32px 60px; }
-    #tabbar{ top:0; bottom:0; left:0; right:auto; width:190px; max-width:none; margin:0; flex-direction:column; justify-content:flex-start; gap:4px; padding:20px 10px; border-top:none; border-right:1px solid var(--border); }
-    .tab-btn{ flex:0 0 auto; flex-direction:row; justify-content:flex-start; gap:12px; padding:12px 14px; border-radius:10px; }
-    .tab-btn span{ font-size:14px; }
-    .tab-btn.active{ background:var(--surface-2); }
-    .period-sticky{ margin:-24px -32px 14px; padding:12px 32px 4px; }
-    .period-sticky .cal-header{ max-width:520px; margin:0 auto 2px; }
-    .screen-home{ column-count:3; column-gap:18px; }
-    .screen-home > *{ break-inside:avoid; }
-    .screen-edit{ column-count:2; column-gap:28px; }
-    .screen-edit > *{ break-inside:avoid; }
-    .list-record-row{ font-size:14px; padding:12px 8px; }
-    .list-records{ background:var(--surface); border-radius:12px; padding:4px 14px; }
-    #advBar{ left:190px !important; transform:none !important; max-width:none !important; width:calc(100% - 190px) !important; bottom:0 !important; }
-    .cal-grid{ max-width:760px; }
-    .mp-only-phone{ display:none; }
-  }
-  @media (max-width:899px){ .mp-only-pc{ display:none; } }
   .mp-wrap{ overflow-x:auto; }
   .mp-table{ width:100%; border-collapse:collapse; font-size:13px; }
   .mp-table th, .mp-table td{ padding:8px 10px; text-align:right; border-bottom:1px solid var(--surface-2); white-space:nowrap; }
@@ -260,6 +239,27 @@
   .color-swatches{ display:flex; gap:8px; flex-wrap:wrap; }
   .color-swatches .cs{ width:26px; height:26px; border-radius:50%; cursor:pointer; border:2px solid transparent; }
   .color-swatches .cs.sel{ border-color:var(--text); }
+  /* ---- PC表示(画面の幅が900px以上) ---- */
+  @media (min-width:900px){
+    #app{ max-width:none; margin:0 0 0 190px; }
+    #screenArea{ max-width:1250px; padding:24px 32px 60px; }
+    #tabbar{ top:0; bottom:0; left:0; right:auto; width:190px; max-width:none; margin:0; flex-direction:column; justify-content:flex-start; gap:4px; padding:20px 10px; border-top:none; border-right:1px solid var(--border); }
+    .tab-btn{ flex:0 0 auto; flex-direction:row; justify-content:flex-start; gap:12px; padding:12px 14px; border-radius:10px; }
+    .tab-btn span{ font-size:14px; }
+    .tab-btn.active{ background:var(--surface-2); }
+    .period-sticky{ margin:-24px -32px 14px; padding:12px 32px 4px; }
+    .period-sticky .cal-header{ max-width:520px; margin:0 auto 2px; }
+    .screen-home{ column-count:3; column-gap:18px; }
+    .screen-home > *{ break-inside:avoid; }
+    .screen-edit{ column-count:2; column-gap:28px; }
+    .screen-edit > *{ break-inside:avoid; }
+    .list-record-row{ font-size:14px; padding:12px 8px; }
+    .list-records{ background:var(--surface); border-radius:12px; padding:4px 14px; }
+    #advBar{ left:190px !important; transform:none !important; max-width:none !important; width:calc(100% - 190px) !important; bottom:0 !important; }
+    .cal-grid{ max-width:760px; }
+    .mp-only-phone{ display:none; }
+  }
+  @media (max-width:899px){ .mp-only-pc{ display:none; } }
 </style>
 </head>
 <body>
