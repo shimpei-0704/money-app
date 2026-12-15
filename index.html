@@ -304,7 +304,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/16-C</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/16-D</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -1150,7 +1150,8 @@ function renderSummary(){
   const showInc = state.trendShowIncome!==false, showExp = state.trendShowExpense!==false;
   const dowNames = ['日','月','火','水','木','金','土'];
   let trendStart = start, trendEnd = end;
-  if(gran==='month'){ const [ey,em] = end.split('-').map(Number); trendStart = toLocalStr(new Date(ey, em-1-11, 1)); }
+  const periodOff = state.sumRangeManual ? 0 : (state.sumOffset||0);
+  if(gran==='month'){ trendStart = periodByOffset(periodOff-11).start; }
   const trendDays = [];
   { const a = parseDateStr(trendStart), b = parseDateStr(trendEnd);
     for(let d=new Date(a); d<=b && trendDays.length<800; d.setDate(d.getDate()+1)) trendDays.push(toLocalStr(d)); }
@@ -1179,13 +1180,14 @@ function renderSummary(){
       buckets.push({ label: `${parseInt(mo)}/${parseInt(da)}〜`, sub:'', inc: chunk.reduce((q,d)=>q+(incByDay[d]||0),0), exp: chunk.reduce((q,d)=>q+(expByDay[d]||0),0), from:chunk[0], to:chunk[chunk.length-1] });
     });
   } else {
-    const byM = {};
-    trendDays.forEach(day=>{
-      const k = day.slice(0,7);
-      if(!byM[k]) byM[k] = { inc:0, exp:0, from:day, to:day };
-      byM[k].inc += incByDay[day]||0; byM[k].exp += expByDay[day]||0; byM[k].to = day;
-    });
-    buckets = Object.entries(byM).map(([k,v])=>({ label: `${parseInt(k.split('-')[1])}月`, sub:'', ...v }));
+    for(let k=periodOff-11; k<=periodOff; k++){
+      const P = periodByOffset(k);
+      const to = P.end>trendEnd ? trendEnd : P.end;
+      let inc=0, exp=0;
+      trendDays.forEach(day=>{ if(day>=P.start && day<=to){ inc += incByDay[day]||0; exp += expByDay[day]||0; } });
+      const [,mo,da] = P.start.split('-');
+      buckets.push({ label: `${parseInt(mo)}/${parseInt(da)}〜`, sub:'', inc, exp, from:P.start, to });
+    }
   }
   const maxVal = Math.max(1, ...buckets.map(b=>Math.max(showInc?b.inc:0, showExp?b.exp:0)));
   const wideV = isWide();
@@ -1250,9 +1252,9 @@ function renderSummary(){
     </div>
     <div class="sum-trend">
     <div class="card-label">期間内の収支推移</div>
-    <div style="font-size:11px;color:var(--text-sub);margin-bottom:6px;">収入(緑)と支出(オレンジ)を、並べて表示します。左右の矢印か、横にスワイプして、動かせます。${gran==='month'?'月ごとの表示は、期間の終わりまでの12か月です。':''}</div>
+    <div style="font-size:11px;color:var(--text-sub);margin-bottom:6px;">収入(緑)と支出(オレンジ)を、並べて表示します。左右の矢印か、横にスワイプして、動かせます。${gran==='month'?'「期」の表示は、選んだ期までの12期分です(1つの棒が1期)。':''}</div>
     <div class="trend-toggle" style="flex-wrap:wrap;">
-      ${[['day','日'],['week','週'],['month','月']].map(([g,label])=>`<button class="trend-gran-btn ${gran===g?'active':''}" data-gran="${g}">${label}</button>`).join('')}
+      ${[['day','日'],['week','週'],['month','期']].map(([g,label])=>`<button class="trend-gran-btn ${gran===g?'active':''}" data-gran="${g}">${label}</button>`).join('')}
       <span style="width:8px;"></span>
       <button class="trend-gran-btn ${showInc?'active':''}" id="trendIncToggle">収入</button>
       <button class="trend-gran-btn ${showExp?'active':''}" id="trendExpToggle">支出</button>
