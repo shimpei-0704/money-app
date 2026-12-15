@@ -222,6 +222,8 @@
   .form-actions button{ flex:1; padding:10px 0; border-radius:var(--radius-sm); font-size:14px; cursor:pointer; }
   .form-actions .save{ background:var(--primary); color:#fff; border:none; font-weight:600; }
   .form-actions .cancel{ background:var(--surface); border:1px solid var(--border); color:var(--text); }
+  #modalBox > div > button.save, #modalBox #advView, #modalBox #expImg, #modalBox #expPdf, #modalBox #expShare{ background:var(--primary); color:#fff; border:none; font-weight:600; padding:12px 0; border-radius:var(--radius-sm); font-size:14px; cursor:pointer; }
+  #modalBox #expTxt, #modalBox #expSave{ background:var(--surface); border:1px solid var(--border); color:var(--text); padding:12px 0; border-radius:var(--radius-sm); font-size:14px; cursor:pointer; }
   .form-actions .delete{ background:var(--danger-bg); border:1px solid var(--danger-strong); color:var(--danger); }
   .color-swatches{ display:flex; gap:8px; flex-wrap:wrap; }
   .color-swatches .cs{ width:26px; height:26px; border-radius:50%; cursor:pointer; border:2px solid transparent; }
@@ -1265,30 +1267,33 @@ function renderAdvances(){
     <button class="link-btn" id="manageContacts" style="margin-bottom:14px;">相手リストを管理</button>
     ${list.length ? list.map(a=>`
       <div class="adv-card adv-row" data-id="${a.id}" style="display:flex;align-items:flex-start;gap:8px;">
-        ${a.settled?'<span style="width:20px;flex:0 0 20px;"></span>':`<input type="checkbox" class="adv-sel" data-id="${a.id}" ${(state.advSel||[]).includes(a.id)?'checked':''} style="width:20px;height:20px;margin-top:2px;flex:0 0 20px;">`}
+        <input type="checkbox" class="adv-sel" data-id="${a.id}" ${(state.advSel||[]).includes(a.id)?'checked':''} style="width:20px;height:20px;margin-top:2px;flex:0 0 20px;">
         <div style="flex:1;min-width:0;">
         <div class="t1"><span>${escapeHtml(a.person)}</span><span>${yen(a.amount)}</span></div>
         <div class="t2">
           <span>${a.date}${a.memo?'・'+escapeHtml(a.memo):''}</span>
           <span style="display:flex;align-items:center;">
             <span class="status-pill ${a.settled?'settled':'unsettled'}">${a.settled?'精算済み':'未精算'}</span>
-            ${a.receiptImg?`<img class="receipt-thumb" src="${a.receiptImg}">`:''}
+            ${advImages(a).length?`<img class="receipt-thumb" src="${advImages(a)[0]}">${advImages(a).length>1?`<span style="font-size:11px;color:var(--text-sub);margin-left:2px;">×${advImages(a).length}</span>`:''}`:''}
           </span>
         </div>
         </div>
       </div>`).join('') : '<div class="no-data">立て替え記録がありません</div>'}
     ${(()=>{
-      const un = list.filter(a=>!a.settled);
-      if(!un.length) return '';
-      const sel = (state.advSel||[]).filter(id=>un.some(a=>a.id===id));
-      const tot = un.filter(a=>sel.includes(a.id)).reduce((q,a)=>q+a.amount,0);
-      return `<label style="display:block;margin:10px 0;font-size:13px;"><input type="checkbox" id="advSelAll" ${sel.length===un.length?'checked':''} style="width:auto;margin-right:6px;">未精算をすべて選ぶ</label>
+      if(!list.length) return '';
+      const sel = (state.advSel||[]).filter(id=>list.some(a=>a.id===id));
+      const selItems = list.filter(a=>sel.includes(a.id));
+      const unSel = selItems.filter(a=>!a.settled);
+      const tot = selItems.reduce((q,a)=>q+a.amount,0);
+      return `<label style="display:block;margin:10px 0;font-size:13px;"><input type="checkbox" id="advSelAll" ${sel.length===list.length?'checked':''} style="width:auto;margin-right:6px;">すべて選ぶ</label>
       ${sel.length?`<div class="card" id="advBulk" style="position:sticky;bottom:70px;border:1px solid var(--border);">
         <div style="font-size:13px;margin-bottom:8px;">選んだ${sel.length}件(合計${yen(tot)})</div>
+        <button class="save" id="advView" style="width:100%;margin-bottom:8px;">選んだ項目を一覧で見る</button>
+        ${unSel.length?`<div style="font-size:12px;color:var(--text-sub);margin:6px 0;">未精算の${unSel.length}件を、まとめて精算できます</div>
         <div class="form-field"><label>戻る先の口座</label><select id="bulkAcc">${accountOptionsHtml((savingsAccount()||{}).id||'', false)}</select></div>
         <div class="form-field"><label>精算した日</label><input type="date" id="bulkDate" value="${todayStr()}" max="${todayStr()}"></div>
         <div id="bulkErr" style="color:var(--danger);font-size:12px;min-height:16px;"></div>
-        <button class="save" id="bulkGo" style="width:100%;">精算する</button></div>`:''}`;
+        <button class="save" id="bulkGo" style="width:100%;">精算する</button>`:''}</div>`:''}`;
     })()}
     <button class="add-btn" id="addAdvance">+ 立て替えを追加</button>
   `;
@@ -1632,6 +1637,8 @@ function attachScreenEvents(){
       state.advSel = selAll.checked ? [...document.querySelectorAll('.adv-sel')].map(c=>c.dataset.id) : [];
       render();
     };
+    const advView = document.getElementById('advView');
+    if(advView) advView.onclick = ()=>openAdvanceDetail(state.advSel||[]);
     const bulkGo = document.getElementById('bulkGo');
     if(bulkGo) bulkGo.onclick = async ()=>{
       const acc = document.getElementById('bulkAcc').value, d = document.getElementById('bulkDate').value;
@@ -1782,7 +1789,7 @@ function openFixedDateForm(f, defDate, minD, maxD){
     closeModal();
   };
 }
-function closeModal(){ document.getElementById('modalOverlay').classList.remove('show'); }
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('show'); const mb=document.getElementById('modalBox'); mb.style.maxWidth=''; mb.style.maxHeight=''; }
 document.getElementById('modalOverlay').addEventListener('click', e=>{ if(e.target.id==='modalOverlay') closeModal(); });
 
 function attachSwipeDelete(){
@@ -2366,7 +2373,7 @@ function compressImage(file){
 }
 function openAdvanceForm(existing){
   const box = document.getElementById('modalBox');
-  let receiptData = existing ? (existing.receiptImg||null) : null;
+  let imgs = existing ? advImages(existing).slice() : [];
   box.innerHTML = `
     <div class="mh"><span>${existing?'立て替えを編集':'立て替えを追加'}</span><button id="mClose">✕</button></div>
     <div class="form-field"><label>相手</label>
@@ -2377,8 +2384,10 @@ function openAdvanceForm(existing){
     <div class="form-field"><label>支払った口座</label><select id="aAccount">${accountOptionsHtml(existing?existing.accountId:'', true)}</select></div>
     <div class="form-field"><label>日付</label><input type="date" id="aDate" value="${existing?existing.date:todayStr()}"></div>
     <div class="form-field"><label>メモ</label><input type="text" id="aMemo" value="${existing?escapeHtml(existing.memo||''):''}"></div>
-    <div class="form-field"><label>レシート写真(任意)</label><input type="file" accept="image/*" id="aReceipt">
-      <div id="aReceiptPreview" style="margin-top:8px;">${receiptData?`<img src="${receiptData}" style="max-width:100px;border-radius:8px;">`:''}</div>
+    <div class="form-field"><label>画像(レシート・購入履歴の画面など) <span id="aImgCount" style="color:var(--text-sub);font-size:12px;"></span></label>
+      <input type="file" accept="image/*" id="aReceipt" multiple style="display:none;">
+      <div id="aImgGrid" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;"></div>
+      <div style="font-size:11px;color:var(--text-sub);margin-top:6px;">写真を撮る、または写真から選べます(最大5枚)</div>
     </div>
     <div class="form-field"><label><input type="checkbox" id="aSettled" ${existing&&existing.settled?'checked':''} style="width:auto;margin-right:6px;">精算済みにする</label></div>
     <div id="aSettleWrap" style="display:${existing&&existing.settled?'block':'none'};">
@@ -2407,11 +2416,23 @@ function openAdvanceForm(existing){
   personSel.onchange = e=>{
     personNewWrap.style.display = e.target.value==='__new__' ? 'block' : 'none';
   };
+  const drawImgs = ()=>{
+    const g = document.getElementById('aImgGrid');
+    g.innerHTML = imgs.map((u,i)=>`<div style="position:relative;"><img src="${u}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--border);"><button type="button" class="img-del" data-i="${i}" aria-label="画像を削除" style="position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;border:none;background:var(--danger);color:#fff;font-size:12px;cursor:pointer;">✕</button></div>`).join('')
+      + (imgs.length<5 ? `<button type="button" id="aImgAdd" style="width:64px;height:64px;border-radius:8px;border:1px dashed var(--border);background:none;color:var(--text-sub);font-size:24px;cursor:pointer;">+</button>` : '');
+    document.getElementById('aImgCount').textContent = imgs.length+'/5枚';
+    g.querySelectorAll('.img-del').forEach(b=>{ b.onclick = ()=>{ imgs.splice(Number(b.dataset.i),1); drawImgs(); }; });
+    const add = document.getElementById('aImgAdd');
+    if(add) add.onclick = ()=>document.getElementById('aReceipt').click();
+  };
+  drawImgs();
   document.getElementById('aReceipt').onchange = async e=>{
-    const f = e.target.files[0];
-    if(!f) return;
-    receiptData = await compressImage(f);
-    document.getElementById('aReceiptPreview').innerHTML = `<img src="${receiptData}" style="max-width:100px;border-radius:8px;">`;
+    const files = [...e.target.files].slice(0, 5-imgs.length);
+    e.target.value = '';
+    if(!files.length) return;
+    document.getElementById('aImgCount').textContent = '読み込み中…';
+    for(const f of files){ imgs.push(await compressImageFit(f)); }
+    drawImgs();
   };
   if(existing) document.getElementById('fDelete').onclick = async ()=>{
     await deleteDoc(doc(db,'users',state.uid,'advances',existing.id)); closeModal();
@@ -2435,11 +2456,13 @@ function openAdvanceForm(existing){
       settled: document.getElementById('aSettled').checked,
       settledDate: document.getElementById('aSettled').checked ? (document.getElementById('aSettleDate').value || todayStr()) : '',
       settleAccountId: document.getElementById('aSettled').checked ? (document.getElementById('aSettleAcc').value || document.getElementById('aAccount').value) : '',
-      receiptImg: receiptData || null
+      receiptImgs: imgs,
+      receiptImg: null
     };
     if(data.amount<=0){ errEl.textContent = '金額を正しく入力してください'; return; }
     if(!data.date){ errEl.textContent = '日付を選択してください'; return; }
     if(!data.accountId){ errEl.textContent = '口座を選択してください'; return; }
+    if(imgs.reduce((q,u)=>q+u.length,0) > 950000){ errEl.textContent = '画像の合計が大きすぎます。枚数を減らしてください'; return; }
     if(data.settled){
       if(data.settledDate < data.date){ errEl.textContent = '精算した日は、立て替えた日より後の日にしてください'; return; }
       if(data.settledDate > todayStr()){ errEl.textContent = '精算した日に、未来の日付は選べません'; return; }
@@ -2449,6 +2472,226 @@ function openAdvanceForm(existing){
     closeModal();
   };
 }
+
+function advImages(a){ return Array.isArray(a.receiptImgs) ? a.receiptImgs : (a.receiptImg ? [a.receiptImg] : []); }
+function compressImageFit(file){
+  return new Promise(resolve=>{
+    const reader = new FileReader();
+    reader.onload = e=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let out = '';
+        for(const side of [1000, 800, 650, 500]){
+          const sc = Math.min(1, side/Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width*sc)); c.height = Math.max(1, Math.round(img.height*sc));
+          c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+          for(const q of [0.7, 0.55, 0.4]){
+            out = c.toDataURL('image/jpeg', q);
+            if(out.length <= 170000) return resolve(out);
+          }
+        }
+        resolve(out);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function advStatusText(a){
+  if(!a.settled) return '未精算';
+  return a.settledDate ? '精算済み '+a.settledDate.slice(5).replace('-','/') : '精算済み';
+}
+function buildAdvText(items){
+  const total = items.reduce((q,a)=>q+a.amount,0);
+  const lines = items.map(a=>`${a.date}　${yen(a.amount)}　${a.memo||''}　(${advStatusText(a)})`);
+  return lines.join('\n') + `\n\n${items.length}件の合計: ${yen(total)}`;
+}
+function openAdvanceDetail(ids){
+  const items = state.advances.filter(a=>ids.includes(a.id)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!items.length) return;
+  const box = document.getElementById('modalBox');
+  box.style.maxWidth = '440px'; box.style.maxHeight = '85vh';
+  const total = items.reduce((q,a)=>q+a.amount,0);
+  box.innerHTML = `
+    <div class="mh"><span>選んだ${items.length}件</span><button id="mClose">✕</button></div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-sub);margin-bottom:8px;"><span>合計</span><span>${yen(total)}</span></div>
+    ${items.map(a=>{
+      const im = advImages(a);
+      return `<div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><b>${escapeHtml(a.person)}　${yen(a.amount)}</b><span class="status-pill ${a.settled?'settled':'unsettled'}">${advStatusText(a)}</span></div>
+        <div style="font-size:12px;color:var(--text-sub);margin-top:2px;">日付 ${a.date}・${escapeHtml(accountNameOrUnset(a.accountId))}</div>
+        ${a.memo?`<div style="font-size:14px;margin-top:4px;">${escapeHtml(a.memo)}</div>`:''}
+        ${im.length?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;">${im.map(u=>`<img class="adv-big" src="${u}" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer;">`).join('')}</div><div style="font-size:11px;color:var(--text-sub);margin-top:4px;">画像をタップすると、大きく表示</div>`:''}
+      </div>`;}).join('')}
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+      <button class="save" id="expImg">画像にして送る(LINEなど)</button>
+      <button class="save" id="expPdf">PDFにして送る</button>
+      <button class="cancel" id="expTxt">文字だけコピー</button>
+    </div>
+    <div id="expResult" style="margin-top:10px;"></div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('mClose').onclick = closeModal;
+  box.querySelectorAll('.adv-big').forEach(im=>{
+    im.onclick = ()=>{
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;';
+      ov.innerHTML = `<img src="${im.src}" style="max-width:100%;max-height:100%;object-fit:contain;">`;
+      ov.onclick = ()=>ov.remove();
+      document.body.appendChild(ov);
+    };
+  });
+  document.getElementById('expTxt').onclick = async ()=>{
+    const text = buildAdvText(items);
+    try{ await navigator.clipboard.writeText(text); alert('コピーしました'); }
+    catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); alert('コピーしました'); }
+  };
+  const run = async kind=>{
+    const res = document.getElementById('expResult');
+    res.innerHTML = '<div style="font-size:13px;color:var(--text-sub);">作成中…</div>';
+    try{
+      const files = await makeAdvanceFiles(items, kind);
+      res.innerHTML = `<div style="font-size:13px;margin-bottom:8px;">${files.length}個のファイルができました</div>
+        <button class="save" id="expShare" style="width:100%;margin-bottom:8px;">共有する(LINEなど)</button>
+        <button class="cancel" id="expSave" style="width:100%;">端末に保存する</button>`;
+      document.getElementById('expShare').onclick = ()=>shareAdvFiles(files);
+      document.getElementById('expSave').onclick = ()=>downloadAdvFiles(files);
+    }catch(e){
+      res.innerHTML = '<div style="font-size:13px;color:var(--danger);">作成できませんでした。もう一度お試しください</div>';
+    }
+  };
+  document.getElementById('expImg').onclick = ()=>run('img');
+  document.getElementById('expPdf').onclick = ()=>run('pdf');
+}
+async function shareAdvFiles(files){
+  try{
+    if(navigator.canShare && navigator.canShare({files})){ await navigator.share({files}); return; }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  downloadAdvFiles(files);
+}
+function downloadAdvFiles(files){
+  files.forEach(f=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); });
+}
+function loadImgEl(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; }); }
+function wrapJa(ctx, text, maxW){
+  const lines=[]; let cur='';
+  for(const ch of String(text)){
+    if(ctx.measureText(cur+ch).width>maxW && cur){ lines.push(cur); cur=ch; } else cur+=ch;
+  }
+  if(cur) lines.push(cur);
+  return lines;
+}
+async function buildExportPages(person, items, mode){
+  const W=1080, M=56, CW=W-M*2, GAP=20, COLW=(CW-GAP)/2, CELLH=Math.round(COLW*0.75);
+  const FONT='"Hiragino Sans","Noto Sans JP",sans-serif';
+  const maxH = mode==='pdf' ? Math.round(W*842/595) : 2400;
+  const mctx = document.createElement('canvas').getContext('2d');
+  mctx.font = `30px ${FONT}`;
+  const total = items.reduce((q,a)=>q+a.amount,0);
+  const unTotal = items.filter(a=>!a.settled).reduce((q,a)=>q+a.amount,0);
+  const hasSettled = items.some(a=>a.settled);
+  const headH = 150 + 70 + (hasSettled?44:0);
+  const blocks = [];
+  for(const a of items){
+    const memoLines = a.memo ? wrapJa(mctx, a.memo, CW) : [];
+    const imgEls = [];
+    for(const u of advImages(a)){ const el = await loadImgEl(u); if(el) imgEls.push(el); }
+    const rows = Math.ceil(imgEls.length/2);
+    const h = 64 + memoLines.length*42 + (imgEls.length ? 14 + rows*(CELLH+GAP) : 0) + 36;
+    blocks.push({a, memoLines, imgEls, h});
+  }
+  const pages = [{blocks:[], h:M+headH}];
+  for(const b of blocks){
+    let pg = pages[pages.length-1];
+    if(pg.blocks.length && pg.h + b.h + M > maxH){ pg = {blocks:[], h:M}; pages.push(pg); }
+    pg.blocks.push(b); pg.h += b.h;
+  }
+  const canvases = [];
+  pages.forEach((pg,pi)=>{
+    const H = mode==='pdf' ? maxH : Math.max(400, pg.h + M);
+    const c = document.createElement('canvas'); c.width=W; c.height=H;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle='#FFFFFF'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#1B1F23'; ctx.textBaseline='alphabetic';
+    let y = M;
+    if(pi===0){
+      ctx.font=`bold 50px ${FONT}`; ctx.fillText('立替のご案内', M, y+50);
+      ctx.fillStyle='#5B6168'; ctx.font=`28px ${FONT}`;
+      ctx.fillText(`${person}さん宛て・${todayStr().replace(/-/g,'/')}作成`, M, y+98);
+      ctx.fillStyle='#1B1F23'; ctx.font=`32px ${FONT}`;
+      ctx.fillText(`${items.length}件の合計`, M, y+160);
+      ctx.font=`bold 48px ${FONT}`; ctx.textAlign='right'; ctx.fillText(yen(total), W-M, y+164); ctx.textAlign='left';
+      if(hasSettled){ ctx.fillStyle='#5B6168'; ctx.font=`26px ${FONT}`; ctx.fillText(`うち未精算 ${yen(unTotal)}`, M, y+204); }
+      y += headH;
+    }
+    pg.blocks.forEach(b=>{
+      ctx.strokeStyle='#D9D6CE'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(M,y); ctx.lineTo(W-M,y); ctx.stroke();
+      let yy = y + 44;
+      ctx.fillStyle='#1B1F23'; ctx.font=`bold 34px ${FONT}`; ctx.fillText(`${b.a.date.slice(5).replace('-','/')}　${yen(b.a.amount)}`, M, yy);
+      ctx.font=`26px ${FONT}`; ctx.fillStyle=b.a.settled?'#1F7A5C':'#A23B2A'; ctx.textAlign='right'; ctx.fillText(advStatusText(b.a), W-M, yy); ctx.textAlign='left';
+      yy += 20;
+      ctx.fillStyle='#1B1F23'; ctx.font=`30px ${FONT}`;
+      b.memoLines.forEach(l=>{ yy += 42; ctx.fillText(l, M, yy); });
+      if(b.imgEls.length){
+        yy += 14;
+        b.imgEls.forEach((el,k)=>{
+          const col=k%2, row=Math.floor(k/2);
+          const x0=M+col*(COLW+GAP), y0=yy+row*(CELLH+GAP);
+          ctx.fillStyle='#F1F0EC'; ctx.fillRect(x0,y0,COLW,CELLH);
+          const r=Math.min(COLW/el.width, CELLH/el.height);
+          const w=el.width*r, h=el.height*r;
+          ctx.drawImage(el, x0+(COLW-w)/2, y0+(CELLH-h)/2, w, h);
+        });
+      }
+      y += b.h;
+    });
+    if(pages.length>1){ ctx.fillStyle='#5B6168'; ctx.font=`24px ${FONT}`; ctx.textAlign='right'; ctx.fillText(`${pi+1}/${pages.length}`, W-M, H-24); ctx.textAlign='left'; }
+    canvases.push(c);
+  });
+  return canvases;
+}
+function makePdfFromCanvases(cs){
+  const enc = new TextEncoder(); const chunks=[]; let len=0; const offs={};
+  const push = d=>{ const b = typeof d==='string' ? enc.encode(d) : d; chunks.push(b); len += b.length; };
+  const obj = (id, fn)=>{ offs[id]=len; push(id+' 0 obj\n'); fn(); push('\nendobj\n'); };
+  push('%PDF-1.4\n');
+  const n = cs.length;
+  obj(1, ()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, ()=>push(`<< /Type /Pages /Kids [${cs.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] /Count ${n} >>`));
+  cs.forEach((c,i)=>{
+    const pid=3+3*i, cid=4+3*i, iid=5+3*i;
+    const bin = atob(c.toDataURL('image/jpeg',0.85).split(',')[1]);
+    const jpg = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) jpg[k]=bin.charCodeAt(k);
+    obj(pid, ()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`));
+    const content = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+    obj(cid, ()=>push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+    obj(iid, ()=>{ push(`<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); push(jpg); push('\nendstream'); });
+  });
+  const total = 3*n+3, xref = len;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+  for(let id=1; id<total; id++) x += String(offs[id]).padStart(10,'0')+' 00000 n \n';
+  push(x); push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(chunks, {type:'application/pdf'});
+}
+async function makeAdvanceFiles(items, kind){
+  const groups = {};
+  items.forEach(a=>{ (groups[a.person] = groups[a.person]||[]).push(a); });
+  const files = [];
+  const d = todayStr().replace(/-/g,'');
+  for(const person of Object.keys(groups)){
+    const cs = await buildExportPages(person, groups[person], kind);
+    if(kind==='pdf'){
+      files.push(new File([makePdfFromCanvases(cs)], `立替_${person}_${d}.pdf`, {type:'application/pdf'}));
+    } else {
+      for(let i=0;i<cs.length;i++){
+        const blob = await new Promise(r=>cs[i].toBlob(r,'image/jpeg',0.9));
+        files.push(new File([blob], `立替_${person}_${d}${cs.length>1?'_'+(i+1):''}.jpg`, {type:'image/jpeg'}));
+      }
+    }
+  }
+  return files;
+}
+
 function openContactsManager(){
   const box = document.getElementById('modalBox');
   box.innerHTML = `
