@@ -1286,14 +1286,17 @@ function renderAdvances(){
       const unSel = selItems.filter(a=>!a.settled);
       const tot = selItems.reduce((q,a)=>q+a.amount,0);
       return `<label style="display:block;margin:10px 0;font-size:13px;"><input type="checkbox" id="advSelAll" ${sel.length===list.length?'checked':''} style="width:auto;margin-right:6px;">すべて選ぶ</label>
-      ${sel.length?`<div class="card" id="advBulk" style="position:sticky;bottom:70px;border:1px solid var(--border);">
-        <div style="font-size:13px;margin-bottom:8px;">選んだ${sel.length}件(合計${yen(tot)})</div>
-        <button class="save" id="advView" style="width:100%;margin-bottom:8px;">選んだ項目を一覧で見る</button>
-        ${unSel.length?`<div style="font-size:12px;color:var(--text-sub);margin:6px 0;">未精算の${unSel.length}件を、まとめて精算できます</div>
-        <div class="form-field"><label>戻る先の口座</label><select id="bulkAcc">${accountOptionsHtml((savingsAccount()||{}).id||'', false)}</select></div>
-        <div class="form-field"><label>精算した日</label><input type="date" id="bulkDate" value="${todayStr()}" max="${todayStr()}"></div>
-        <div id="bulkErr" style="color:var(--danger);font-size:12px;min-height:16px;"></div>
-        <button class="save" id="bulkGo" style="width:100%;">精算する</button>`:''}</div>`:''}`;
+      ${sel.length?`<div class="card" id="advBulk" style="position:sticky;bottom:84px;z-index:5;border:1px solid var(--border);padding:10px;">
+        <div style="font-size:13px;margin-bottom:6px;">選んだ${sel.length}件(合計${yen(tot)})</div>
+        ${unSel.length?`<div style="display:flex;gap:6px;margin-bottom:6px;">
+          <select id="bulkAcc" aria-label="戻る先の口座" style="flex:1;min-width:0;">${accountOptionsHtml((savingsAccount()||{}).id||'', false)}</select>
+          <input type="date" id="bulkDate" aria-label="精算した日" value="${todayStr()}" max="${todayStr()}" style="flex:1;min-width:0;">
+        </div>
+        <div id="bulkErr" style="color:var(--danger);font-size:12px;min-height:0;"></div>`:''}
+        <div style="display:flex;gap:6px;">
+          ${unSel.length?`<button class="save" id="bulkGo" style="flex:1;">未精算${unSel.length}件を精算</button>`:''}
+          <button class="save" id="advView" style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border);">一覧で見る</button>
+        </div></div>`:''}`;
     })()}
     <button class="add-btn" id="addAdvance">+ 立て替えを追加</button>
   `;
