@@ -261,8 +261,10 @@
     .screen-edit{ column-count:2; column-gap:28px; }
     .screen-edit > *{ break-inside:avoid; }
     .screen-edit > .card-label, .screen-edit > .section-label{ break-after:avoid; }
-    .list-record-row{ font-size:14px; padding:12px 8px; }
-    .list-records{ background:var(--surface); border-radius:12px; padding:4px 14px; }
+    #screenArea[data-screen="input"], #screenArea[data-screen="shopping"], #screenArea[data-screen="advances"]{ max-width:760px; margin-left:0; }
+    .list-records{ background:var(--surface); border-radius:12px; padding:4px 14px; column-width:620px; column-gap:36px; }
+    .list-record-row{ display:grid !important; grid-template-columns:54px minmax(0,250px) 105px 26px 26px 26px; justify-content:start; gap:8px; align-items:center; font-size:14px; padding:11px 4px; break-inside:avoid; }
+    .list-record-row > div:first-child{ flex:none !important; }
     #advBar{ left:190px !important; transform:none !important; max-width:none !important; width:calc(100% - 190px) !important; bottom:0 !important; }
     .cal-grid{ max-width:none; }
     .sum-grid{ display:grid; grid-template-columns:460px minmax(0,1fr); gap:6px 40px; align-items:start; }
@@ -304,7 +306,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/16-D</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/16-E</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -573,6 +575,7 @@ function render(){
   if(state.screen==='edit') area.innerHTML = renderEdit();
   if(state.screen==='advances') area.innerHTML = renderAdvances();
   if(state.screen==='shopping') area.innerHTML = renderShopping();
+  area.dataset.screen = state.screen;
   area.classList.toggle('screen-home', state.screen==='home');
   area.classList.toggle('screen-edit', state.screen==='edit');
   attachScreenEvents();
@@ -1535,7 +1538,7 @@ function renderList(){
         <div style="flex:0 0 62px;font-size:11px;color:var(--text-sub);">${r.date.slice(5).replace('-','/')}</div>
         <div style="flex:1;min-width:0;"><div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(r.label)}${r.memo?'・'+escapeHtml(r.memo):''}${r.kind==='advance'?(r.settled?'・精算済み':'・未精算'):''}</div>${r.accName?`<div style="font-size:11px;color:var(--text-sub);">${escapeHtml(r.accName)}</div>`:''}</div>
         <div style="flex:0 0 auto;font-weight:600;font-size:13px;text-align:right;color:${r.type==='income'?'var(--success)':(r.type==='expense'?'var(--danger)':'var(--text)')};">${r.type==='income'?'+':'-'}${yen(r.amount)}</div>
-        ${r.kind==='transaction' ? `<span class="icon-btn list-copy" data-id="${r.id}">⧉</span>` : ''}
+        ${r.kind==='transaction' ? `<span class="icon-btn list-copy" data-id="${r.id}">⧉</span>` : `<span class="icon-btn" style="visibility:hidden;">⧉</span>`}
         <span class="icon-btn list-edit" data-id="${r.id}" data-kind="${r.kind}">✎</span>
         <span class="icon-btn list-del" data-id="${r.id}" data-kind="${r.kind}">✕</span>
       </div>`).join('') : '<div class="no-data">該当する記録がありません</div>'}
