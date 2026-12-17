@@ -276,8 +276,12 @@
     .trend-yaxis{ height:330px; font-size:11px; }
     .trend-xaxis span{ font-size:11px; }
     .period-sticky .cal-header{ max-width:520px; margin:0 auto 2px; }
-    .screen-home{ column-count:3; column-gap:18px; }
-    .screen-home > *{ break-inside:avoid; }
+    .screen-home{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:18px; align-items:start; align-content:start; }
+    .screen-home > h2{ grid-column:1 / -1; grid-row:1; }
+    .screen-home > .card{ grid-column:1 / -1; grid-row:2; }
+    .screen-home > .home-c1{ grid-column:1; grid-row:3; }
+    .screen-home > .home-c2{ grid-column:2; grid-row:3; }
+    .screen-home > .home-c3{ grid-column:3; grid-row:3; }
     .screen-edit{ column-count:2; column-gap:28px; }
     .screen-edit > *{ break-inside:avoid; }
     .screen-edit > .card-label, .screen-edit > .section-label{ break-after:avoid; }
@@ -326,7 +330,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-L</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-N</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -808,6 +812,7 @@ function renderHome(){
       ${accNotices.map(n=>`<div style="font-size:12px;line-height:1.6;margin-bottom:6px;color:${n.level==='red'?'var(--danger)':'#E8A33D'};">${n.level==='red'?'⚠ ':'・'}${escapeHtml(n.text).replace(/&lt;br&gt;/g,'<br>')}</div>`).join('')}
       ${prevFixedHtml}
     </div>` : ''}
+    <div class="home-c2">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:baseline;">
         <div class="card-label">残高</div>
@@ -850,14 +855,15 @@ function renderHome(){
           <div class="card-value" style="margin:0;color:${usableNow>=0?'var(--text)':'var(--danger)'};">${yen(usableNow)}</div>
         </div>
         ${advOutPeriod>0?`<div style="font-size:11px;color:var(--text-sub);text-align:right;margin-top:2px;">※立替中 ${yen(advOutPeriod)} 精算後 ${yen(usableNow+advOutPeriod)}</div>`:''}
+        <div style="font-size:11px;color:var(--success);text-align:right;margin-top:2px;">リセットまで あと${(()=>{ const t0=new Date(today.getFullYear(),today.getMonth(),today.getDate()); return Math.round((period.endDate-t0)/86400000); })()}日</div>
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
           <div class="card-label" style="margin-bottom:0;">合計</div>
           <div style="font-size:20px;font-weight:700;color:${carryover>=0?'var(--text)':'var(--danger)'};">${yen(carryover)}</div>
         </div>
         ${advOutAll>0?`<div style="font-size:11px;color:var(--text-sub);text-align:right;margin-top:2px;">※立替中 ${yen(advOutAll)} 精算後 ${yen(carryover+advOutAll)}</div>`:''}
-        <div style="font-size:11px;color:var(--success);text-align:right;margin-top:6px;">リセットまで あと${(()=>{ const t0=new Date(today.getFullYear(),today.getMonth(),today.getDate()); return Math.round((period.endDate-t0)/86400000); })()}日</div>
       </div>
     </div>
+    </div><!--c2--><div class="home-c3">
     <div class="row3">
       <div class="card"><div class="card-label">今月の収入</div><div class="card-value" style="color:var(--success);">+${yen(monthIncome)}</div></div>
       <div class="card"><div class="card-label">今月の支出</div><div class="card-value" style="color:var(--danger);">-${yen(monthExpense)}</div></div>
@@ -876,6 +882,7 @@ function renderHome(){
           <div class="budget-track"><div class="budget-fill" style="width:${Math.min(100,r.pct)}%;background:${r.color}"></div></div>
         </div>`).join('')}
     </div>` : ''}
+    </div><!--c3--><div class="home-c1">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
         <div class="card-label" style="margin-bottom:0;">固定費の支払い予定</div>
@@ -907,6 +914,7 @@ function renderHome(){
         <span style="color:var(--text-sub);">›</span>
       </div>
     </div>
+    </div><!--c1-->
   `;
 }
 
