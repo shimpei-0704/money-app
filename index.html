@@ -279,9 +279,13 @@
     .screen-home{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:18px; align-items:start; align-content:start; }
     .screen-home > h2{ grid-column:1 / -1; grid-row:1; }
     .screen-home > .card{ grid-column:1 / -1; grid-row:2; }
-    .screen-home > .home-c1{ grid-column:1; grid-row:3; }
-    .screen-home > .home-c2{ grid-column:2; grid-row:3; }
-    .screen-home > .home-c3{ grid-column:3; grid-row:3; }
+    .screen-home > .home-c1, .screen-home > .home-c2, .screen-home > .home-c3{ display:contents; }
+    .home-c2 > *{ grid-column:1; grid-row:3; }
+    .home-c3 > :nth-child(1){ grid-column:1; grid-row:4; }
+    .home-c3 > :nth-child(2){ grid-column:1; grid-row:5; }
+    .home-c3 > :nth-child(3){ grid-column:1; grid-row:6; }
+    .home-c1 > :nth-child(1){ grid-column:2; grid-row:3; }
+    .home-c1 > :nth-child(2){ grid-column:3; grid-row:3; }
     .screen-edit{ column-count:2; column-gap:28px; }
     .screen-edit > *{ break-inside:avoid; }
     .screen-edit > .card-label, .screen-edit > .section-label{ break-after:avoid; }
@@ -330,7 +334,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-N</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-O</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
