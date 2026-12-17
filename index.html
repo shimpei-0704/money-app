@@ -314,7 +314,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-F</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-G</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -1107,7 +1107,7 @@ function renderMultiPeriod(){
     return `${yen(cur)}${d}`;
   };
   const sm = t=>`<span class="mp-pct" style="color:var(--text-sub);">${t}</span>`;
-  const budNote = (r,pr)=>{ let pc=''; if(pr && pr.budget>0){ const v=Math.round((r.budget-pr.budget)/pr.budget*100); pc=`<span class="mp-pct" style="color:${v>0?OR:(v<0?GR:'var(--text-sub)')};">${v>0?'+':''}${v}%</span>`; }  const d=r.budget-r.budgetPlan; const col=d>0?'#D64545':(d<0?GR:'var(--text-sub)'); return sm(`（実際 <b style="color:${col};font-weight:400;">${d>0?'+':(d<0?'−':'')}${yen(Math.abs(d))}</b>）`)+pc; };
+  const budNote = (r,pr)=>{ let pc=''; if(pr && pr.budget>0){ const v=Math.round((r.budget-pr.budget)/pr.budget*100); pc=`<span class="mp-pct" style="color:${v>0?OR:(v<0?GR:'var(--text-sub)')};">${v>0?'+':''}${v}%</span>`; }  const d=r.budget-r.budgetPlan; const col=d>0?'#D64545':(d<0?GR:'var(--text-sub)'); return sm(`(実際 <b style="color:${col};font-weight:400;">${d>0?'+':(d<0?'−':'')}${yen(Math.abs(d))}</b>)`)+pc; };
   const freeNote = r=>sm(`（うち予算外 ${yen(r.extra)}）`);
   const advNote1 = r=>r.advOut>0?sm(`※立替中 ${yen(r.advOut)} 精算後 ${yen(r.usable+r.advOut)}`):'';
   const advNote2 = r=>r.advOutAll>0?sm(`※立替中 ${yen(r.advOutAll)} 精算後 ${yen(r.carry+r.advOutAll)}`):'';
