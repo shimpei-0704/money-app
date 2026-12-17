@@ -314,7 +314,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-C</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-D</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -1117,7 +1117,7 @@ function renderMultiPeriod(){
     return `<td${strong?' style="font-weight:600;"':''}>${cell(c.r[key],prev,pct)}${note?note(c.r):''}</td>`;
   }).join('')}</tr>`;
   const tableHtml = `<table class="mp-table"><thead><tr><th></th>${head}</tr></thead><tbody>
-        ${metric('収入','income',true)}${metric('貯蓄','savings',true)}${metric('固定費','fixedPlan',true)}${metric('予算','budgetPlan',true,false,budNote)}${metric('固定費以外の支出','free',true,false,freeNote)}${metric('期初めの余剰金<br>(収入−貯蓄−固定費−予算)','frame',false,true)}${metric('今期余剰金','usable',false,true,advNote1)}${metric('累計余剰金','carry',false,true,advNote2)}
+        ${metric('収入','income',true)}${metric('貯蓄','savings',true)}${metric('固定費','fixedPlan',true)}${metric('予算','budgetPlan',true,false,budNote)}${metric('流動費','extra',true)}${metric('期初めの余剰金<br>(収入−貯蓄−固定費−予算)','frame',false,false)}${metric('今期余剰金','usable',false,false,advNote1)}${metric('累計余剰金','carry',false,false,advNote2)}
       </tbody></table>`;
   if(!wide){
     return `
