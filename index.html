@@ -58,6 +58,18 @@
   .sum-grid > div:not(:first-child) > h2.screen-title:first-child{ margin-top:30px; padding-top:22px; border-top:1px solid var(--border); }
   .sum-grid > .sum-kpi > h2.screen-title:first-child{ margin-top:30px; padding-top:22px; border-top:1px solid var(--border); }
   .mp-wrap{ overflow-x:auto; max-width:100%; }
+  .sum-cat{ margin-top:30px; padding-top:22px; border-top:1px solid var(--border); }
+  .donut-legend{ display:grid; grid-template-columns:max-content max-content; column-gap:16px; row-gap:4px; font-size:13px; align-content:center; }
+  .donut-legend .pc{ text-align:right; min-width:38px; }
+  .rank-cols{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+  .rank-head{ font-size:11px; color:var(--text-sub); margin-bottom:6px; }
+  .rank-row{ display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:6px; align-items:center; font-size:12px; padding:3px 0; }
+  .rank-row .n{ color:var(--text-sub); }
+  .rank-row .nm{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rank-row .am{ text-align:right; font-weight:600; }
+  .mp-hd{ display:flex; align-items:center; gap:16px; min-height:36px; margin-bottom:10px; flex-wrap:wrap; }
+  .mp-hd h2.screen-title{ margin:0; }
+  @media (max-width:899px){ .rank-cols{ grid-template-columns:1fr; } }
   .mp-box{ min-width:0; }
   .mp-table{ width:100%; border-collapse:collapse; font-size:13px; }
   .mp-table th, .mp-table td{ padding:8px 10px; text-align:right; border-bottom:1px solid var(--surface-2); white-space:nowrap; }
@@ -270,21 +282,21 @@
     .screen-edit > *{ break-inside:avoid; }
     .screen-edit > .card-label, .screen-edit > .section-label{ break-after:avoid; }
     #screenArea[data-screen="input"], #screenArea[data-screen="shopping"], #screenArea[data-screen="advances"]{ max-width:760px; margin-left:0; }
-    .list-records{ background:var(--surface); border-radius:12px; padding:4px 14px; column-width:620px; column-gap:36px; }
-    .list-record-row{ display:grid !important; grid-template-columns:54px minmax(0,250px) 105px 26px 26px 26px; justify-content:start; gap:8px; align-items:center; font-size:14px; padding:11px 4px; break-inside:avoid; }
+    .list-records{ background:var(--surface); border-radius:12px; padding:4px 14px; column-count:3; column-gap:32px; }
+    .list-record-row{ display:grid !important; grid-template-columns:48px minmax(0,1fr) 92px 22px 22px 22px; justify-content:stretch; gap:6px; align-items:center; font-size:14px; padding:11px 4px; break-inside:avoid; }
     .list-record-row > div:first-child{ flex:none !important; }
     #advBar{ left:190px !important; transform:none !important; max-width:none !important; width:calc(100% - 190px) !important; bottom:0 !important; }
     .cal-grid{ max-width:none; }
-    .sum-grid{ display:grid; grid-template-columns:460px minmax(0,1fr); gap:6px 40px; align-items:start; grid-template-rows:auto 1fr; }
-    .sum-cal{ grid-column:1; }
-    .sum-cal{ grid-row:1; }
-    .sum-kpi{ grid-column:1; grid-row:2; margin-top:22px; }
-    .sum-trend{ grid-column:2; grid-row:1 / span 2; }
-    .sum-tables{ grid-column:1 / -1; }
+    .sum-grid{ display:grid; grid-template-columns:460px minmax(0,1fr); gap:30px 40px; align-items:start; }
+    .sum-cal{ grid-column:1; grid-row:1; }
+    .sum-trend{ grid-column:2; grid-row:1; }
+    .sum-kpi{ grid-column:1; grid-row:2; margin-top:0; }
+    .sum-cat{ grid-column:2; grid-row:2; margin:0 !important; padding:0 !important; border-top:none !important; display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 28px; align-items:start; }
+    .sum-tables{ grid-column:1 / -1; grid-row:3; border-top:1px solid var(--border); padding-top:22px; }
     .mp-pair{ display:grid; grid-template-columns:1fr 1fr; gap:0 24px; align-items:start; }
     .mp-pair[data-n="6"]{ grid-template-columns:1fr; }
     .mp-pair .card-label{ margin-top:0; }
-    .sum-list{ grid-column:1 / -1; }
+    .sum-list{ grid-column:1 / -1; grid-row:4; }
     .sum-grid > div > h2.screen-title:first-child, .sum-grid > .sum-kpi > h2.screen-title:first-child{ margin-top:0 !important; padding-top:0 !important; border-top:none !important; }
     .sum-list > h2.screen-title:first-child{ margin-top:18px !important; padding-top:22px !important; border-top:1px solid var(--border) !important; }
     .mp-only-phone{ display:none; }
@@ -314,7 +326,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-J</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-K</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -1130,13 +1142,13 @@ function renderMultiPeriod(){
     return `<td${strong?' style="font-weight:600;"':''}${key==='savings'?``:''}>${cell(c.r[key],prev,pct)}${note?note(c.r, i>0&&!cols[i-1].none?cols[i-1].r:null):''}</td>`;
   }).join('')}</tr>`;
   const tableHtml = `<table class="mp-table"><thead><tr><th></th>${head}</tr></thead><tbody>
-        ${metric('収入','income',true)}${metric('貯蓄','savings',true)}${metric('固定費','fixedPlan',true)}${metric('予算','budgetPlan',false,false,budNote)}${metric('流動費','extra',true)}${metric('期初めの余剰金<br>(収入−貯蓄−固定費−予算)','frame',false,false)}${metric('今期余剰金','usable',false,false,advNote1)}${metric('累計余剰金','carry',false,false,advNote2)}
+        ${metric('収入','income',true)}${metric('貯蓄','savings',true)}${metric('固定費','fixedPlan',true)}${metric('予算','budgetPlan',false,false,budNote)}${metric('期初めの余剰金<br>(収入−貯蓄−固定費−予算)','frame',false,false)}${metric('流動費','extra',true)}${metric('今期余剰金','usable',false,false,advNote1)}${metric('累計余剰金','carry',false,false,advNote2)}
       </tbody></table>`;
   if(!wide){
     return `
-    <div class="card-label">期ごとの比較(左へスワイプで古い期)</div>
+    <h2 class="screen-title">期ごとの比較</h2>
     <div class="card" style="margin-bottom:14px;">
-      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。</div>
+      <div class="an-sub">左へスワイプすると、古い期が見られます。%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。</div>
       <div class="mp-nav"><button class="mp-arrow" data-d="-1" aria-label="古い期へ">‹</button><div class="mp-wrap mp-scroll" style="flex:1;min-width:0;">${tableHtml}</div><button class="mp-arrow" data-d="1" aria-label="新しい期へ">›</button></div>
     </div>`;
   }
@@ -1154,19 +1166,18 @@ function renderMultiPeriod(){
     if(pv!=null && pv>0){ const q=Math.round((v-pv)/pv*100); d=`<span class="mp-pct" style="color:${q>0?OR:(q<0?GR:'var(--text-sub)')};">${q>0?'+':''}${q}%</span>`; }
     return `<td style="min-width:110px;">${yen(v)}${d}<div class="mp-bar" style="width:${v>0?Math.max(2,v/maxCat*100):0}%;background:${catColor(id)};"></div>${pv!=null?`<div class="mp-bar thin" style="width:${pv>0?Math.max(2,pv/maxCat*100):0}%;"></div>`:''}</td>`;
   }).join('')}</tr>`).join('');
-  const chips = `<div class="trend-toggle" style="margin-bottom:10px;"><span style="font-size:12px;color:var(--text-sub);align-self:center;margin-right:6px;">並べる期の数</span>${[2,3,6].map(k=>`<button class="trend-gran-btn cmp-n ${n===k?'active':''}" data-n="${k}">${k}期</button>`).join('')}</div>`;
+  const chips = `<div class="trend-toggle" style="margin:0;"><span style="font-size:12px;color:var(--text-sub);align-self:center;margin-right:6px;">並べる期の数</span>${[2,3,6].map(k=>`<button class="trend-gran-btn cmp-n ${n===k?'active':''}" data-n="${k}">${k}期</button>`).join('')}</div>`;
   return `
-    <div class="card-label">期ごとの比較(左が古い期、右が新しい期)</div>
-    ${chips}
     <div class="mp-pair" data-n="${n}">
     <div class="mp-box">
+    <div class="mp-hd"><h2 class="screen-title">期ごとの比較</h2>${chips}</div>
     <div class="card mp-wrap" style="margin-bottom:14px;">
-      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。</div>
+      <div class="an-sub">左が古い期、右が新しい期です。%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。</div>
       ${tableHtml}
     </div>
     </div>
     <div class="mp-box">
-    <div class="card-label">カテゴリ別の支出(固定費を含む)</div>
+    <div class="mp-hd"><h2 class="screen-title">カテゴリ別の支出(固定費を含む)</h2></div>
     <div class="card mp-wrap" style="margin-bottom:14px;">
       <div class="an-sub">太い棒がその期、細い灰色の棒がすぐ左の期です。</div>
       <table class="mp-table"><thead><tr><th></th>${head}</tr></thead><tbody>${catRows||'<tr><td colspan="9">記録がありません</td></tr>'}</tbody></table>
@@ -1306,11 +1317,29 @@ function renderSummary(){
   if(donutTotal>0){
     let acc = 0;
     const stops = donutEntries.map(c=>{ const a=acc/donutTotal*100; acc+=c.amt; const b=acc/donutTotal*100; return `${c.color} ${a.toFixed(2)}% ${b.toFixed(2)}%`; }).join(',');
-    donutHtml = `<div class="card-label" style="margin-top:6px;">カテゴリの割合(支出)</div>
-    <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px;max-width:560px;">
+    donutHtml = `<div class="cat-donut"><h2 class="screen-title">カテゴリの割合(支出)</h2>
+    <div class="card" style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-bottom:0;">
       <div style="width:130px;height:130px;border-radius:50%;background:conic-gradient(${stops});position:relative;flex:0 0 130px;"><div style="position:absolute;inset:32px;border-radius:50%;background:var(--surface);"></div></div>
-      <div style="flex:1;min-width:150px;font-size:12px;">${donutEntries.slice(0,8).map(c=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;"><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c.color};margin-right:6px;"></i>${escapeHtml(c.name)}</span><span>${Math.round(c.amt/donutTotal*100)}%</span></div>`).join('')}</div>
-    </div>`;
+      <div class="donut-legend">${donutEntries.slice(0,8).map(c=>`<span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c.color};margin-right:6px;"></i>${escapeHtml(c.name)}</span><span class="pc">${Math.round(c.amt/donutTotal*100)}%</span>`).join('')}</div>
+    </div></div>`;
+  }
+  let rankHtml = '';
+  if(!state.sumRangeManual){
+    const off = state.sumOffset||0;
+    const fixedCatR = state.categories.find(c=>c.type==='expense' && c.name==='固定費');
+    const fdR = d=>d.replace(/-/g,'/').slice(5);
+    const rcols = [];
+    for(let k=off-3; k<=off-1; k++){
+      const P = periodByOffset(k); const sums = {};
+      state.transactions.forEach(t=>{
+        if(t.type!=='expense' || t.date<P.start || t.date>P.end) return;
+        if(t.fixedCostId || (fixedCatR && t.category===fixedCatR.id)) return;
+        sums[t.category] = (sums[t.category]||0) + t.amount;
+      });
+      rcols.push({ P, top: Object.entries(sums).sort((x,y)=>y[1]-x[1]).slice(0,5) });
+    }
+    rankHtml = `<div class="cat-rank"><h2 class="screen-title">支出ランキング(各期)</h2>
+    <div class="card" style="margin-bottom:0;"><div class="rank-cols">${rcols.map(c=>`<div><div class="rank-head">${fdR(c.P.start)}〜${fdR(c.P.end)}</div>${c.top.length ? c.top.map(([id,amt],i)=>{ const ct=state.categories.find(x=>x.id===id); return `<div class="rank-row"><span class="n">${i+1}</span><span class="nm"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${ct?ct.color:'#888'};margin-right:5px;"></i>${escapeHtml(ct?ct.name:'不明')}</span><span class="am">${yen(amt)}</span></div>`; }).join('') : '<div style="font-size:12px;color:var(--text-sub);">記録なし</div>'}</div>`).join('')}</div></div></div>`;
   }
   const maxVal = Math.max(1, ...buckets.map(b=>Math.max(showInc?b.inc:0, showExp?b.exp:0)));
   const wideV = isWide();
@@ -1374,7 +1403,7 @@ function renderSummary(){
     ` : ''}
     </div>
     <div class="sum-trend">
-    <div class="card-label">期間内の収支推移</div>
+    <h2 class="screen-title">期間内の収支推移</h2>
     <div style="font-size:11px;color:var(--text-sub);margin-bottom:6px;">収入(緑)と支出(オレンジ)を、並べて表示します。左右の矢印か、横にスワイプして、動かせます。${gran==='month'?'「期」の表示は、選んだ期までの12期分です(1つの棒が1期)。':''}</div>
     <div class="trend-toggle" style="flex-wrap:wrap;">
       ${[['day','日'],['week','週'],['month','期']].map(([g,label])=>`<button class="trend-gran-btn ${gran===g?'active':''}" data-gran="${g}">${label}</button>`).join('')}
@@ -1410,8 +1439,8 @@ function renderSummary(){
       <div style="display:flex;gap:14px;justify-content:center;font-size:12px;margin-top:8px;"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--success);vertical-align:-1px;"></i> 収入</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--danger-strong);vertical-align:-1px;"></i> 支出</span></div>
       ${trendDetailHtml}
     ` : '<div class="no-data">この期間の記録がありません</div>'}
-    ${donutHtml}
     </div>
+    ${(donutHtml||rankHtml) ? `<div class="sum-cat">${donutHtml}${rankHtml}</div>` : ''}
   `;
 }
 function renderRangeCalendar(){
@@ -1616,7 +1645,8 @@ function renderList(){
   if(f.end) records = records.filter(r=>r.date<=f.end);
   if(f.categories && f.categories.length) records = records.filter(r=>f.categories.includes(r.categoryId));
   if(f.accounts && f.accounts.length) records = records.filter(r=>r.accountIds.some(id=>f.accounts.includes(id)));
-  records.sort((a,b)=> b.date.localeCompare(a.date) || (b.createdAt-a.createdAt));
+  if(isWide()) records.sort((a,b)=> a.date.localeCompare(b.date) || (a.createdAt-b.createdAt));
+  else records.sort((a,b)=> b.date.localeCompare(a.date) || (b.createdAt-a.createdAt));
 
   const accBtnLabel = f.accounts.length ? `支出元:${f.accounts.length}件選択` : '支出元:すべて';
   const catBtnLabel = f.categories.length ? `カテゴリ:${f.categories.length}件選択` : 'カテゴリ:すべて';
