@@ -326,7 +326,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-K</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-L</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -842,15 +842,19 @@ function renderHome(){
       </div>` : ''}
       <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px;">
         <div style="display:flex;justify-content:space-between;align-items:baseline;">
-          <div class="card-label" style="margin-bottom:0;">累計余剰金</div>
-          <div style="font-size:18px;font-weight:600;color:${carryover>=0?'var(--text)':'var(--danger)'};">${yen(carryover)}</div>
+          <div class="card-label" style="margin-bottom:0;">これまでの累計余剰金</div>
+          <div style="font-size:16px;font-weight:600;color:${(carryover-usableNow)>=0?'var(--text)':'var(--danger)'};">${yen(carryover-usableNow)}</div>
         </div>
-        ${advOutAll>0?`<div style="font-size:11px;color:var(--text-sub);text-align:right;margin-top:2px;">※立替中 ${yen(advOutAll)} 精算後 ${yen(carryover+advOutAll)}</div>`:''}
-        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;">
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;">
           <div class="card-label" style="margin-bottom:0;">今期余剰金<span style="font-size:11px;margin-left:6px;">${(()=>{ const endInc=new Date(period.endDate); endInc.setDate(endInc.getDate()-1); return `${period.startDate.getMonth()+1}/${period.startDate.getDate()} 〜 ${endInc.getMonth()+1}/${endInc.getDate()}`; })()}${period.overridden?'(個別設定中)':''}</span></div>
           <div class="card-value" style="margin:0;color:${usableNow>=0?'var(--text)':'var(--danger)'};">${yen(usableNow)}</div>
         </div>
         ${advOutPeriod>0?`<div style="font-size:11px;color:var(--text-sub);text-align:right;margin-top:2px;">※立替中 ${yen(advOutPeriod)} 精算後 ${yen(usableNow+advOutPeriod)}</div>`:''}
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+          <div class="card-label" style="margin-bottom:0;">合計</div>
+          <div style="font-size:20px;font-weight:700;color:${carryover>=0?'var(--text)':'var(--danger)'};">${yen(carryover)}</div>
+        </div>
+        ${advOutAll>0?`<div style="font-size:11px;color:var(--text-sub);text-align:right;margin-top:2px;">※立替中 ${yen(advOutAll)} 精算後 ${yen(carryover+advOutAll)}</div>`:''}
         <div style="font-size:11px;color:var(--success);text-align:right;margin-top:6px;">リセットまで あと${(()=>{ const t0=new Date(today.getFullYear(),today.getMonth(),today.getDate()); return Math.round((period.endDate-t0)/86400000); })()}日</div>
       </div>
     </div>
@@ -859,7 +863,7 @@ function renderHome(){
       <div class="card"><div class="card-label">今月の支出</div><div class="card-value" style="color:var(--danger);">-${yen(monthExpense)}</div></div>
       <div class="card"><div class="card-label">今月の収支</div><div class="card-value" style="color:${monthBalance>=0?'var(--success)':'var(--danger)'};">${monthBalance>=0?'+':''}${yen(monthBalance)}</div></div>
     </div>
-    <div style="font-size:11px;color:var(--text-sub);margin-top:-8px;margin-bottom:14px;">※今期余剰金:今期の収入から、固定費・予算・貯蓄(給与・ボーナスを記録した時点の設定額)を差し引き、そこから予算外の支出と予算の使いすぎを引いた金額です。累計余剰金:これまでの期の余りを合わせた金額です。</div>
+    <div style="font-size:11px;color:var(--text-sub);margin-top:-8px;margin-bottom:14px;">※今期余剰金:今期の収入から、固定費・予算・貯蓄(給与・ボーナスを記録した時点の設定額)を差し引き、そこから予算外の支出と予算の使いすぎを引いた金額です。合計:これまでの累計余剰金と今期余剰金を合わせた金額です。</div>
     ${budgetRows.length ? `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
