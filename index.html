@@ -65,6 +65,7 @@
   .mp-table th, .mp-table td{ min-width:125px; }
   .mp-table th{ font-size:11px; color:var(--text-sub); font-weight:500; }
   .mp-pct{ font-size:10px; display:block; }
+  .mp-edit{ cursor:pointer; background:rgba(127,127,127,.10); }
   .mp-bar{ height:7px; border-radius:4px; margin-top:4px; margin-left:auto; }
   .mp-bar.thin{ height:3px; background:var(--text-sub); opacity:.55; margin-top:2px; }
   h2.screen-title{ font-size:20px; font-weight:700; margin:0 0 16px; }
@@ -314,7 +315,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-G</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-H</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -658,15 +659,27 @@ function curSettings(){
 }
 function settingsFor(pStart){ const sn = state.periodSnaps && state.periodSnaps[pStart]; return sn || curSettings(); }
 function goalMonthlyAt(g, pStart){ const sn = state.periodSnaps && state.periodSnaps[pStart]; if(sn && sn.goals && sn.goals[g.id]!=null) return sn.goals[g.id]; return g.monthlyTarget||0; }
+function periodHasSalary(pp){
+  const ids = new Set(state.categories.filter(c=>c.type==='income' && /給与/.test(c.name)).map(c=>c.id));
+  return state.transactions.some(t=>t.type==='income' && ids.has(t.category) && t.date>=pp.start && t.date<pp.end);
+}
 function goalMonthlyPart(g, pStart){
   if(!(g.monthlyTarget>0)) return 0;
   const raw = g.contributions ? g.contributions[pStart] : undefined;
   if(raw!=null) return contribAmt(raw);
   if(g.startPeriod && pStart < g.startPeriod) return 0;
+  { const pp = getPeriodForDate(parseDateStr(pStart)); if(todayStr() < pp.end && !periodHasSalary(pp)) return 0; }
   return goalMonthlyAt(g, pStart);
 }
 function bonusSum(g, beforeStr){ return Object.entries(g.bonusContrib||{}).filter(([k])=>!beforeStr||k<beforeStr).reduce((y,[,v])=>y+(+v||0),0); }
 function reservedFor(pStart){ return state.goals.reduce((x,g)=>x+goalMonthlyPart(g,pStart)+((g.bonusContrib||{})[pStart]||0),0); }
+function gSub(g){
+  const mo = g.monthlyTarget>0 ? `毎月 ${yen(g.monthlyTarget)}` : '';
+  const bp = (g.bonusPlan||[]).filter(b=>+b.amount>0).sort((a,b)=>a.month-b.month);
+  const bo = bp.length ? `ボーナス ${bp.map(b=>`${b.month}月 ${yen(b.amount)}`).join('・')}` : '';
+  const t = [mo,bo].filter(Boolean).join('　／　');
+  return t ? `<div style="font-size:11px;color:var(--text-sub);margin:2px 0 5px;">${t}</div>` : '';
+}
 function goalCumulative(g){
   let t;
   if(g.monthlyTarget>0){
@@ -810,7 +823,8 @@ function renderHome(){
         const pct = g.targetAmount>0 ? Math.min(100,Math.max(0,cum/g.targetAmount*100)) : 0;
         return `
         <div class="budget-row">
-          <div class="bh"><span>${escapeHtml(g.name)}${g.monthlyTarget>0?`(毎月${yen(g.monthlyTarget)})`:''}</span><span>${yen(cum)} / ${yen(g.targetAmount)}</span></div>
+          <div class="bh"><span>${escapeHtml(g.name)}</span><span>${yen(cum)} / ${yen(g.targetAmount)}</span></div>
+          ${gSub(g)}
           <div class="budget-track"><div class="budget-fill" style="width:${pct}%;background:var(--primary)"></div></div>
         </div>`;
       }).join('')}
@@ -834,7 +848,7 @@ function renderHome(){
       <div class="card"><div class="card-label">今月の支出</div><div class="card-value" style="color:var(--danger);">-${yen(monthExpense)}</div></div>
       <div class="card"><div class="card-label">今月の収支</div><div class="card-value" style="color:${monthBalance>=0?'var(--success)':'var(--danger)'};">${monthBalance>=0?'+':''}${yen(monthBalance)}</div></div>
     </div>
-    <div style="font-size:11px;color:var(--text-sub);margin-top:-8px;margin-bottom:14px;">※今期余剰金:今期の収入から、固定費・予算・貯蓄目標(それぞれの設定金額)をあらかじめ差し引き、そこから予算外の支出と予算の使いすぎを引いた金額です。累計余剰金:これまでの期の余りを合わせた金額です。</div>
+    <div style="font-size:11px;color:var(--text-sub);margin-top:-8px;margin-bottom:14px;">※今期余剰金:今期の収入から、固定費・予算・貯蓄(給与・ボーナスを記録した時点の設定額)を差し引き、そこから予算外の支出と予算の使いすぎを引いた金額です。累計余剰金:これまでの期の余りを合わせた金額です。</div>
     ${budgetRows.length ? `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
@@ -1114,7 +1128,7 @@ function renderMultiPeriod(){
   const metric = (label,key,pct,strong,note)=>`<tr><td${strong?' style="font-weight:600;color:var(--text);"':''}>${label}</td>${cols.map((c,i)=>{
     if(c.none) return `<td style="color:var(--text-sub);">${c.norec?'記録なし':'-'}</td>`;
     const prev = (i>0 && !cols[i-1].none) ? cols[i-1].r[key] : null;
-    return `<td${strong?' style="font-weight:600;"':''}>${cell(c.r[key],prev,pct)}${note?note(c.r, i>0&&!cols[i-1].none?cols[i-1].r:null):''}</td>`;
+    return `<td${strong?' style="font-weight:600;"':''}${key==='savings'?` data-sav="${c.P.start}" class="mp-edit"`:''}>${cell(c.r[key],prev,pct)}${note?note(c.r, i>0&&!cols[i-1].none?cols[i-1].r:null):''}</td>`;
   }).join('')}</tr>`;
   const tableHtml = `<table class="mp-table"><thead><tr><th></th>${head}</tr></thead><tbody>
         ${metric('収入','income',true)}${metric('貯蓄','savings',true)}${metric('固定費','fixedPlan',true)}${metric('予算','budgetPlan',false,false,budNote)}${metric('流動費','extra',true)}${metric('期初めの余剰金<br>(収入−貯蓄−固定費−予算)','frame',false,false)}${metric('今期余剰金','usable',false,false,advNote1)}${metric('累計余剰金','carry',false,false,advNote2)}
@@ -1123,7 +1137,7 @@ function renderMultiPeriod(){
     return `
     <div class="card-label">期ごとの比較(左へスワイプで古い期)</div>
     <div class="card" style="margin-bottom:14px;">
-      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。</div>
+      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。貯蓄の欄をタップすると、その期の貯蓄を直せます。</div>
       <div class="mp-nav"><button class="mp-arrow" data-d="-1" aria-label="古い期へ">‹</button><div class="mp-wrap mp-scroll" style="flex:1;min-width:0;">${tableHtml}</div><button class="mp-arrow" data-d="1" aria-label="新しい期へ">›</button></div>
     </div>`;
   }
@@ -1148,7 +1162,7 @@ function renderMultiPeriod(){
     <div class="mp-pair" data-n="${n}">
     <div class="mp-box">
     <div class="card mp-wrap" style="margin-bottom:14px;">
-      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。</div>
+      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。貯蓄の欄をタップすると、その期の貯蓄を直せます。</div>
       ${tableHtml}
     </div>
     </div>
@@ -2086,7 +2100,7 @@ async function saveTransaction(keepGoing){
   }else{
     state.screen='home'; render();
   }
-  if(bonusPending) openBonusAlloc(bonusPending.date, bonusPending.amt);
+  if(bonusPending) applyBonusAuto(bonusPending.date, bonusPending.amt);
 }
 
 /* ---- フォームモーダル群 ---- */
@@ -2135,6 +2149,58 @@ function openTransactionForm(existing, copyMode){
     closeModal();
   };
 }
+async function applyBonusAuto(date, incomeAmt){
+  const pd = getPeriodForDate(parseDateStr(date));
+  const month = parseDateStr(date).getMonth()+1;
+  let n = 0, tot = 0;
+  for(const g of state.goals){
+    const plan = (g.bonusPlan||[]).find(b=>+b.month===month);
+    const a = plan ? (+plan.amount||0) : 0;
+    if(a<=0) continue;
+    const bc = { ...(g.bonusContrib||{}) }; bc[pd.start] = a;
+    await updateDoc(doc(db,'users',state.uid,'goals',g.id), { bonusContrib: bc });
+    n++; tot += a;
+  }
+  const box = document.getElementById('modalBox');
+  if(!n){
+    box.innerHTML = `<div class="mh"><span>ボーナスの貯蓄</span><button id="mClose">✕</button></div>
+      <div style="font-size:14px;line-height:1.7;margin-bottom:14px;">${month}月のボーナスの貯蓄は、設定されていません。<br>貯蓄には、何も回していません。</div>
+      <div style="font-size:12px;color:var(--text-sub);margin-bottom:14px;">貯めたいときは、貯蓄目標の編集で、「ボーナスから貯める予定」に${month}月を入れてください。</div>
+      <div class="form-actions"><button class="save" id="bOk">閉じる</button></div>`;
+    document.getElementById('modalOverlay').classList.add('show');
+    document.getElementById('mClose').onclick = closeModal; document.getElementById('bOk').onclick = closeModal;
+  } else showToast(`ボーナスから ${yen(tot)} を貯蓄に回しました`);
+}
+function openPeriodSavings(pStart){
+  const pp = getPeriodForDate(parseDateStr(pStart));
+  const box = document.getElementById('modalBox');
+  const gs = state.goals.filter(g=>g.monthlyTarget>0 || (g.bonusContrib||{})[pStart]>0 || (g.bonusPlan&&g.bonusPlan.length));
+  const fd = d=>d.replace(/-/g,'/').slice(5);
+  box.innerHTML = `<div class="mh"><span>${fd(pp.start)}〜の貯蓄を直す</span><button id="mClose">✕</button></div>
+    <div style="font-size:12px;color:var(--text-sub);margin-bottom:10px;">この期に貯蓄へ回した金額です。直すと、この期の余剰金にすぐ反映されます。</div>
+    ${gs.length? gs.map((g,i)=>`<div class="form-field"><label>${escapeHtml(g.name)}</label>
+      ${g.monthlyTarget>0?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="flex:0 0 60px;font-size:12px;color:var(--text-sub);">毎月</span><input type="text" class="amt-input ps-m" data-i="${i}" value="${goalMonthlyPart(g,pStart).toLocaleString('ja-JP')}" inputmode="numeric" style="flex:1;"><span>円</span></div>`:''}
+      <div style="display:flex;align-items:center;gap:8px;"><span style="flex:0 0 60px;font-size:12px;color:var(--text-sub);">ボーナス</span><input type="text" class="amt-input ps-b" data-i="${i}" value="${(+((g.bonusContrib||{})[pStart])||0).toLocaleString('ja-JP')}" inputmode="numeric" style="flex:1;"><span>円</span></div></div>`).join('') : '<div class="no-data">貯蓄目標がありません</div>'}
+    <div class="form-actions"><button class="cancel" id="psCancel">閉じる</button>${gs.length?'<button class="save" id="psSave">保存</button>':''}</div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('mClose').onclick = closeModal; document.getElementById('psCancel').onclick = closeModal;
+  const sv = document.getElementById('psSave');
+  if(sv) sv.onclick = async (e)=>{
+    e.currentTarget.disabled = true;
+    for(let i=0;i<gs.length;i++){
+      const g = gs[i]; const upd = {};
+      const mi = document.querySelector(`.ps-m[data-i="${i}"]`);
+      if(mi){ const v = parseAmt(mi.value)||0; const raw = (g.contributions||{})[pStart];
+        if(v !== goalMonthlyPart(g,pStart) || raw!=null){ const c = { ...(g.contributions||{}) }; c[pStart] = (raw!=null && typeof raw==='object') ? { ...raw, amount:v } : v; upd.contributions = c; } }
+      const bi = document.querySelector(`.ps-b[data-i="${i}"]`);
+      const bv = parseAmt(bi.value)||0;
+      if(bv !== (+((g.bonusContrib||{})[pStart])||0)){ const b = { ...(g.bonusContrib||{}) }; if(bv>0) b[pStart]=bv; else delete b[pStart]; upd.bonusContrib = b; }
+      if(Object.keys(upd).length) await updateDoc(doc(db,'users',state.uid,'goals',g.id), upd);
+    }
+    closeModal();
+  };
+}
+document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('td[data-sav]'); if(t) openPeriodSavings(t.dataset.sav); });
 function openBonusAlloc(date, incomeAmt){
   const box = document.getElementById('modalBox');
   const pd = getPeriodForDate(parseDateStr(date));
@@ -2187,9 +2253,9 @@ function openGoalForm(existing){
       <div class="form-field"><label>積み立てを始めた日(任意)</label><input type="date" id="goalStart" value="${existing&&existing.startDate?existing.startDate:''}"><div style="font-size:11px;color:var(--text-sub);margin-top:4px;">この日がある期から、毎期、上の毎月額を自動で積み立てます。空欄なら、今まで通りです。</div></div>
       <div class="form-field"><label>始めた時点で、すでに貯まっていた額(円・任意)</label><input type="text" id="goalInit" class="amt-input" value="${existing&&existing.initialAmount?existing.initialAmount.toLocaleString('ja-JP'):''}" inputmode="numeric" placeholder="0"></div>
     </div>
-    <div class="form-field"><label>ボーナスの積み立て(任意・最大3つ)</label>
-      ${[0,1,2].map(i=>{ const b=(existing&&existing.bonusPlan&&existing.bonusPlan[i])||{}; return `<div class="gb-row" style="display:flex;gap:8px;margin-bottom:6px;"><select class="gb-m" style="flex:0 0 90px;"><option value="0">月</option>${Array.from({length:12},(_,k)=>`<option value="${k+1}" ${+b.month===k+1?'selected':''}>${k+1}月</option>`).join('')}</select><input type="text" class="amt-input gb-a" value="${b.amount?(+b.amount).toLocaleString('ja-JP'):''}" inputmode="numeric" placeholder="金額(円)" style="flex:1;"></div>`; }).join('')}
-      <div style="font-size:11px;color:var(--text-sub);">収入に「ボーナス」を記録したとき、この金額を入れた状態で「貯蓄目標に回しますか」と聞きます。</div>
+    <div class="form-field"><label>ボーナスから貯める予定(なくても使えます・最大3つ)</label>
+      ${[0,1,2].map(i=>{ const b=(existing&&existing.bonusPlan&&existing.bonusPlan[i])||{}; return `<div class="gb-row" style="display:flex;gap:8px;margin-bottom:6px;"><select class="gb-m" style="flex:0 0 90px;"><option value="0">月</option>${Array.from({length:12},(_,k)=>`<option value="${k+1}" ${+b.month===k+1?'selected':''}>${k+1}月</option>`).join('')}</select><span style="align-self:center;font-size:12px;white-space:nowrap;">のボーナスで</span><input type="text" class="amt-input gb-a" value="${b.amount?(+b.amount).toLocaleString('ja-JP'):''}" inputmode="numeric" placeholder="金額" style="flex:1;"><span style="align-self:center;font-size:12px;white-space:nowrap;">円 貯める</span></div>`; }).join('')}
+      <div style="font-size:11px;color:var(--text-sub);">収入に「ボーナス」か「賞与」を記録すると、その月の設定額が、自動で貯蓄に回ります。設定がない月は、知らせるだけで、何も引きません。</div>
     </div>
     <div id="goalErr" style="color:var(--danger);font-size:12px;min-height:16px;"></div>
     <div class="form-actions">
