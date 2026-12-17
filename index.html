@@ -65,7 +65,6 @@
   .mp-table th, .mp-table td{ min-width:125px; }
   .mp-table th{ font-size:11px; color:var(--text-sub); font-weight:500; }
   .mp-pct{ font-size:10px; display:block; }
-  .mp-edit{ cursor:pointer; background:rgba(127,127,127,.10); }
   .mp-bar{ height:7px; border-radius:4px; margin-top:4px; margin-left:auto; }
   .mp-bar.thin{ height:3px; background:var(--text-sub); opacity:.55; margin-top:2px; }
   h2.screen-title{ font-size:20px; font-weight:700; margin:0 0 16px; }
@@ -315,7 +314,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-H</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/17-J</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -1128,7 +1127,7 @@ function renderMultiPeriod(){
   const metric = (label,key,pct,strong,note)=>`<tr><td${strong?' style="font-weight:600;color:var(--text);"':''}>${label}</td>${cols.map((c,i)=>{
     if(c.none) return `<td style="color:var(--text-sub);">${c.norec?'記録なし':'-'}</td>`;
     const prev = (i>0 && !cols[i-1].none) ? cols[i-1].r[key] : null;
-    return `<td${strong?' style="font-weight:600;"':''}${key==='savings'?` data-sav="${c.P.start}" class="mp-edit"`:''}>${cell(c.r[key],prev,pct)}${note?note(c.r, i>0&&!cols[i-1].none?cols[i-1].r:null):''}</td>`;
+    return `<td${strong?' style="font-weight:600;"':''}${key==='savings'?``:''}>${cell(c.r[key],prev,pct)}${note?note(c.r, i>0&&!cols[i-1].none?cols[i-1].r:null):''}</td>`;
   }).join('')}</tr>`;
   const tableHtml = `<table class="mp-table"><thead><tr><th></th>${head}</tr></thead><tbody>
         ${metric('収入','income',true)}${metric('貯蓄','savings',true)}${metric('固定費','fixedPlan',true)}${metric('予算','budgetPlan',false,false,budNote)}${metric('流動費','extra',true)}${metric('期初めの余剰金<br>(収入−貯蓄−固定費−予算)','frame',false,false)}${metric('今期余剰金','usable',false,false,advNote1)}${metric('累計余剰金','carry',false,false,advNote2)}
@@ -1137,7 +1136,7 @@ function renderMultiPeriod(){
     return `
     <div class="card-label">期ごとの比較(左へスワイプで古い期)</div>
     <div class="card" style="margin-bottom:14px;">
-      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。貯蓄の欄をタップすると、その期の貯蓄を直せます。</div>
+      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。</div>
       <div class="mp-nav"><button class="mp-arrow" data-d="-1" aria-label="古い期へ">‹</button><div class="mp-wrap mp-scroll" style="flex:1;min-width:0;">${tableHtml}</div><button class="mp-arrow" data-d="1" aria-label="新しい期へ">›</button></div>
     </div>`;
   }
@@ -1162,7 +1161,7 @@ function renderMultiPeriod(){
     <div class="mp-pair" data-n="${n}">
     <div class="mp-box">
     <div class="card mp-wrap" style="margin-bottom:14px;">
-      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。貯蓄の欄をタップすると、その期の貯蓄を直せます。</div>
+      <div class="an-sub">%は、すぐ左の期と比べた増減です。オレンジ=多い / 緑=少ない。今期は今日までの合計です。</div>
       ${tableHtml}
     </div>
     </div>
@@ -2171,36 +2170,6 @@ async function applyBonusAuto(date, incomeAmt){
     document.getElementById('mClose').onclick = closeModal; document.getElementById('bOk').onclick = closeModal;
   } else showToast(`ボーナスから ${yen(tot)} を貯蓄に回しました`);
 }
-function openPeriodSavings(pStart){
-  const pp = getPeriodForDate(parseDateStr(pStart));
-  const box = document.getElementById('modalBox');
-  const gs = state.goals.filter(g=>g.monthlyTarget>0 || (g.bonusContrib||{})[pStart]>0 || (g.bonusPlan&&g.bonusPlan.length));
-  const fd = d=>d.replace(/-/g,'/').slice(5);
-  box.innerHTML = `<div class="mh"><span>${fd(pp.start)}〜の貯蓄を直す</span><button id="mClose">✕</button></div>
-    <div style="font-size:12px;color:var(--text-sub);margin-bottom:10px;">この期に貯蓄へ回した金額です。直すと、この期の余剰金にすぐ反映されます。</div>
-    ${gs.length? gs.map((g,i)=>`<div class="form-field"><label>${escapeHtml(g.name)}</label>
-      ${g.monthlyTarget>0?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="flex:0 0 60px;font-size:12px;color:var(--text-sub);">毎月</span><input type="text" class="amt-input ps-m" data-i="${i}" value="${goalMonthlyPart(g,pStart).toLocaleString('ja-JP')}" inputmode="numeric" style="flex:1;"><span>円</span></div>`:''}
-      <div style="display:flex;align-items:center;gap:8px;"><span style="flex:0 0 60px;font-size:12px;color:var(--text-sub);">ボーナス</span><input type="text" class="amt-input ps-b" data-i="${i}" value="${(+((g.bonusContrib||{})[pStart])||0).toLocaleString('ja-JP')}" inputmode="numeric" style="flex:1;"><span>円</span></div></div>`).join('') : '<div class="no-data">貯蓄目標がありません</div>'}
-    <div class="form-actions"><button class="cancel" id="psCancel">閉じる</button>${gs.length?'<button class="save" id="psSave">保存</button>':''}</div>`;
-  document.getElementById('modalOverlay').classList.add('show');
-  document.getElementById('mClose').onclick = closeModal; document.getElementById('psCancel').onclick = closeModal;
-  const sv = document.getElementById('psSave');
-  if(sv) sv.onclick = async (e)=>{
-    e.currentTarget.disabled = true;
-    for(let i=0;i<gs.length;i++){
-      const g = gs[i]; const upd = {};
-      const mi = document.querySelector(`.ps-m[data-i="${i}"]`);
-      if(mi){ const v = parseAmt(mi.value)||0; const raw = (g.contributions||{})[pStart];
-        if(v !== goalMonthlyPart(g,pStart) || raw!=null){ const c = { ...(g.contributions||{}) }; c[pStart] = (raw!=null && typeof raw==='object') ? { ...raw, amount:v } : v; upd.contributions = c; } }
-      const bi = document.querySelector(`.ps-b[data-i="${i}"]`);
-      const bv = parseAmt(bi.value)||0;
-      if(bv !== (+((g.bonusContrib||{})[pStart])||0)){ const b = { ...(g.bonusContrib||{}) }; if(bv>0) b[pStart]=bv; else delete b[pStart]; upd.bonusContrib = b; }
-      if(Object.keys(upd).length) await updateDoc(doc(db,'users',state.uid,'goals',g.id), upd);
-    }
-    closeModal();
-  };
-}
-document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('td[data-sav]'); if(t) openPeriodSavings(t.dataset.sav); });
 function openBonusAlloc(date, incomeAmt){
   const box = document.getElementById('modalBox');
   const pd = getPeriodForDate(parseDateStr(date));
@@ -2249,7 +2218,7 @@ function openGoalForm(existing){
     <div id="goalMonthlyWrap" style="display:none;">
       <div class="form-field"><label>今期(${period.start}〜)の実績(円)</label><input type="text" id="goalCurContrib" class="amt-input" value="${curContrib!=null?curContrib.toLocaleString('ja-JP'):''}" inputmode="numeric" placeholder="未入力なら毎月の目標額として計算されます"></div>
       ${existing?`<div style="font-size:11px;color:var(--text-sub);margin-bottom:10px;">現在の累計:${yen(cumulative)} / ${yen(existing.targetAmount)}</div>
-      <button class="link-btn" id="goalPastBtn" style="margin-bottom:10px;">過去の月の実績を入力・修正</button>`:''}
+      <button class="link-btn" id="goalPastBtn" style="margin-bottom:10px;">過去の期の貯蓄を直す</button>`:''}
       <div class="form-field"><label>積み立てを始めた日(任意)</label><input type="date" id="goalStart" value="${existing&&existing.startDate?existing.startDate:''}"><div style="font-size:11px;color:var(--text-sub);margin-top:4px;">この日がある期から、毎期、上の毎月額を自動で積み立てます。空欄なら、今まで通りです。</div></div>
       <div class="form-field"><label>始めた時点で、すでに貯まっていた額(円・任意)</label><input type="text" id="goalInit" class="amt-input" value="${existing&&existing.initialAmount?existing.initialAmount.toLocaleString('ja-JP'):''}" inputmode="numeric" placeholder="0"></div>
     </div>
@@ -2279,7 +2248,7 @@ function openGoalForm(existing){
   monthlyInput.addEventListener('input', toggleWraps);
   if(existing){
     const pastBtn = document.getElementById('goalPastBtn');
-    if(pastBtn) pastBtn.onclick = ()=> openGoalPastContribForm(existing);
+    if(pastBtn) pastBtn.onclick = ()=> openGoalPastEdit(existing.id);
     document.getElementById('fDelete').onclick = async ()=>{
       await deleteDoc(doc(db,'users',state.uid,'goals',existing.id)); closeModal();
     };
@@ -2315,6 +2284,40 @@ function openGoalForm(existing){
   };
 }
 
+function openGoalPastEdit(gid, selStart){
+  const g = state.goals.find(x=>x.id===gid); if(!g){ closeModal(); return; }
+  const box = document.getElementById('modalBox');
+  const cur = getCurrentPeriod();
+  const firstTx = state.transactions.reduce((m,t)=>(!m||t.date<m)?t.date:m, null);
+  let from = firstTx || cur.start;
+  if(g.startPeriod && g.startPeriod < from) from = g.startPeriod;
+  [...Object.keys(g.contributions||{}), ...Object.keys(g.bonusContrib||{})].forEach(k=>{ if(k<from) from = k; });
+  const list = periodsFrom(from, cur.end).reverse();
+  const fd = d=>d.replace(/-/g,'/').slice(5);
+  const sel = selStart && list.some(q=>q.start===selStart) ? selStart : (list[0]?list[0].start:cur.start);
+  const mon = g.monthlyTarget>0;
+  const bv = +((g.bonusContrib||{})[sel])||0;
+  box.innerHTML = `<div class="mh"><span>${escapeHtml(g.name)}・過去の期の貯蓄</span><button id="mClose">✕</button></div>
+    <div style="font-size:12px;color:var(--text-sub);margin-bottom:10px;">期を選んで、その期に貯蓄へ回した金額を直します。直すと、その期の余剰金にすぐ反映されます。</div>
+    <div class="form-field"><label>期</label><select id="gpSel">${list.map(q=>`<option value="${q.start}" ${q.start===sel?'selected':''}>${fd(q.start)}〜${fd(toLocalStr(new Date(q.endDate.getTime()-86400000)))}</option>`).join('')}</select></div>
+    ${mon?`<div class="form-field"><label>毎月の貯蓄(円)</label><input type="text" id="gpM" class="amt-input" value="${goalMonthlyPart(g,sel).toLocaleString('ja-JP')}" inputmode="numeric"></div>`:''}
+    <div class="form-field"><label>ボーナスの貯蓄(円)</label><input type="text" id="gpB" class="amt-input" value="${bv.toLocaleString('ja-JP')}" inputmode="numeric"></div>
+    <div class="form-actions"><button class="cancel" id="gpBack">戻る</button><button class="save" id="gpSave">保存</button></div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('mClose').onclick = closeModal;
+  document.getElementById('gpBack').onclick = ()=> openGoalForm(g);
+  document.getElementById('gpSel').onchange = e=> openGoalPastEdit(gid, e.target.value);
+  document.getElementById('gpSave').onclick = async (e)=>{
+    e.currentTarget.disabled = true;
+    const upd = {};
+    if(mon){ const v = parseAmt(document.getElementById('gpM').value)||0; const raw=(g.contributions||{})[sel];
+      if(raw!=null || v!==goalMonthlyPart(g,sel)){ const c={...(g.contributions||{})}; c[sel]=(raw!=null && typeof raw==='object')?{...raw,amount:v}:v; upd.contributions=c; } }
+    const nb = parseAmt(document.getElementById('gpB').value)||0;
+    if(nb!==bv){ const b={...(g.bonusContrib||{})}; if(nb>0) b[sel]=nb; else delete b[sel]; upd.bonusContrib=b; }
+    if(Object.keys(upd).length) await updateDoc(doc(db,'users',state.uid,'goals',g.id), upd);
+    closeModal();
+  };
+}
 function openGoalPastContribForm(goal){
   const box = document.getElementById('modalBox');
   const contributions = goal.contributions || {};
