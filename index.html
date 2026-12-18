@@ -343,7 +343,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/18-C</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/19-A</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -700,13 +700,23 @@ function goalMonthlyPart(g, pStart){
   return goalMonthlyAt(g, pStart);
 }
 function bonusSum(g, beforeStr){ return Object.entries(g.bonusContrib||{}).filter(([k])=>!beforeStr||k<beforeStr).reduce((y,[,v])=>y+(+v||0),0); }
-function reservedFor(pStart){ return state.goals.reduce((x,g)=>x+goalMonthlyPart(g,pStart)+((g.bonusContrib||{})[pStart]||0),0); }
+function goalMoveNet(g, from, to){ return (g.moves||[]).filter(m=>(!from||m.date>=from)&&(!to||m.date<to)).reduce((x,m)=>x+(m.type==='add'?(+m.amount||0):-(+m.amount||0)),0); }
+function reservedFor(pStart){ const pe = getPeriodForDate(parseDateStr(pStart)).end; return state.goals.reduce((x,g)=>x+goalMonthlyPart(g,pStart)+((g.bonusContrib||{})[pStart]||0)+goalMoveNet(g,pStart,pe),0); }
 function gSub(g){
   const mo = g.monthlyTarget>0 ? `毎月 ${yen(g.monthlyTarget)}` : '';
   const bp = (g.bonusPlan||[]).filter(b=>+b.amount>0).sort((a,b)=>a.month-b.month);
   const bo = bp.length ? `ボーナス ${bp.map(b=>`${b.month}月 ${yen(b.amount)}`).join('・')}` : '';
   const t = [mo,bo].filter(Boolean).join('　／　');
-  return t ? `<div style="font-size:11px;color:var(--text-sub);margin:2px 0 5px;">${t}</div>` : '';
+  let mv = '';
+  const ms = (g.moves||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if(ms.length){
+    const net = ms.reduce((x,m)=>x+(m.type==='use'?(+m.amount||0):-(+m.amount||0)),0);
+    const fdm = d=>d.slice(5).replace('-','/');
+    const an = id=>{ const a=state.accounts.find(x=>x.id===id); return a?a.name:''; };
+    mv = `<div style="font-size:12px;color:#E8946A;margin-top:3px;">${net>0?`使用中 ${yen(net)}`:(net<0?`追加 ${yen(-net)}`:'使用中 0円')}</div>
+      <div style="font-size:11px;color:var(--text-sub);line-height:1.7;">${ms.slice(0,3).map(m=>`・${fdm(m.date)} ${m.type==='use'?'使用':'追加'} ${yen(m.amount)}${an(m.accountId)?`(${m.type==='use'?'→':'←'}${escapeHtml(an(m.accountId))})`:''}`).join('<br>')}</div>`;
+  }
+  return (t ? `<div style="font-size:11px;color:var(--text-sub);margin:2px 0 5px;">${t}</div>` : '') + (mv ? `<div style="margin:0 0 6px;">${mv}</div>` : '');
 }
 function goalCumulative(g){
   let t;
@@ -716,7 +726,7 @@ function goalCumulative(g){
       if(g.startPeriod <= cur.start){ t = g.initialAmount||0; periodsFrom(g.startPeriod, cur.end).forEach(q=>{ t += goalMonthlyPart(g,q.start); }); }
     } else t = sumContrib(g);
   } else t = g.allocatedAmount||0;
-  return t + bonusSum(g);
+  return t + bonusSum(g) + goalMoveNet(g,null,null);
 }
 let _snapBusy = false;
 function ensureSnapshots(){
@@ -1060,7 +1070,7 @@ function priorSavings(startStr){
         t += Object.entries(g.contributions||{}).filter(([k])=>k<startStr).reduce((y,[,v])=>y+contribAmt(v),0);
       }
     } else t += g.allocatedAmount||0;
-    return x + t + bonusSum(g, startStr);
+    return x + t + bonusSum(g, startStr) + goalMoveNet(g,null,startStr);
   },0);
 }
 function advSettleDate(a){
@@ -2284,6 +2294,10 @@ function openGoalForm(existing){
       <div class="form-field"><label>積み立てを始めた日(任意)</label><input type="date" id="goalStart" value="${existing&&existing.startDate?existing.startDate:''}"><div style="font-size:11px;color:var(--text-sub);margin-top:4px;">この日がある期から、毎期、上の毎月額を自動で積み立てます。空欄なら、今まで通りです。</div></div>
       <div class="form-field"><label>始めた時点で、すでに貯まっていた額(円・任意)</label><input type="text" id="goalInit" class="amt-input" value="${existing&&existing.initialAmount?existing.initialAmount.toLocaleString('ja-JP'):''}" inputmode="numeric" placeholder="0"></div>
     </div>
+    ${existing?`<div class="form-field"><label>貯金を使う・貯める</label>
+      <div style="display:flex;gap:8px;margin-bottom:8px;"><button type="button" class="link-btn" id="goalUseBtn">貯金から使う</button><button type="button" class="link-btn" id="goalAddBtn">貯金に貯める</button></div>
+      ${(existing.moves||[]).length?`<div style="font-size:11px;color:var(--text-sub);margin-bottom:4px;">使った・貯めた履歴</div>`+(existing.moves||[]).map((m,i)=>({m,i})).sort((a,b)=>b.m.date.localeCompare(a.m.date)).map(({m,i})=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;gap:6px;"><span>${m.date.slice(5).replace('-','/')}　${m.type==='use'?'使用':'追加'}${m.memo?`　${escapeHtml(m.memo)}`:''}</span><span style="white-space:nowrap;">${m.type==='use'?'−':'+'}${yen(m.amount)}　<a class="gm-edit" data-i="${i}" style="cursor:pointer;">✎</a>　<a class="gm-del" data-i="${i}" style="cursor:pointer;">✕</a></span></div>`).join(''):''}
+    </div>`:''}
     <div class="form-field"><label>ボーナスから貯める予定(なくても使えます・最大3つ)</label>
       ${[0,1,2].map(i=>{ const b=(existing&&existing.bonusPlan&&existing.bonusPlan[i])||{}; return `<div class="gb-row" style="display:flex;gap:8px;margin-bottom:6px;"><select class="gb-m" style="flex:0 0 90px;"><option value="0">月</option>${Array.from({length:12},(_,k)=>`<option value="${k+1}" ${+b.month===k+1?'selected':''}>${k+1}月</option>`).join('')}</select><span style="align-self:center;font-size:12px;white-space:nowrap;">のボーナスで</span><input type="text" class="amt-input gb-a" value="${b.amount?(+b.amount).toLocaleString('ja-JP'):''}" inputmode="numeric" placeholder="金額" style="flex:1;"><span style="align-self:center;font-size:12px;white-space:nowrap;">円 貯める</span></div>`; }).join('')}
       <div style="font-size:11px;color:var(--text-sub);">収入に「ボーナス」か「賞与」を記録すると、その月の設定額が、自動で貯蓄に回ります。設定がない月は、知らせるだけで、何も引きません。</div>
@@ -2311,6 +2325,17 @@ function openGoalForm(existing){
   if(existing){
     const pastBtn = document.getElementById('goalPastBtn');
     if(pastBtn) pastBtn.onclick = ()=> openGoalPastEdit(existing.id);
+    const gu = document.getElementById('goalUseBtn'); if(gu) gu.onclick = ()=> openGoalMove(existing.id,'use');
+    const ga = document.getElementById('goalAddBtn'); if(ga) ga.onclick = ()=> openGoalMove(existing.id,'add');
+    document.querySelectorAll('.gm-edit').forEach(a=>{ a.onclick = ()=> openGoalMove(existing.id, existing.moves[+a.dataset.i].type, +a.dataset.i); });
+    document.querySelectorAll('.gm-del').forEach(a=>{ a.onclick = async ()=>{
+      if(!confirm('この履歴を削除しますか？(振替の記録も消えます)')) return;
+      const i = +a.dataset.i; const m = existing.moves[i];
+      if(m.transferId){ try{ await deleteDoc(doc(db,'users',state.uid,'transfers',m.transferId)); }catch(e){} }
+      const nm = existing.moves.filter((_,k)=>k!==i);
+      await updateDoc(doc(db,'users',state.uid,'goals',existing.id), { moves: nm });
+      closeModal();
+    }; });
     document.getElementById('fDelete').onclick = async ()=>{
       await deleteDoc(doc(db,'users',state.uid,'goals',existing.id)); closeModal();
     };
@@ -2346,6 +2371,51 @@ function openGoalForm(existing){
   };
 }
 
+function openGoalMove(gid, type, idx){
+  const g = state.goals.find(x=>x.id===gid); if(!g){ closeModal(); return; }
+  const mv = idx!=null ? g.moves[idx] : null;
+  const box = document.getElementById('modalBox');
+  const isUse = type==='use';
+  const savDef = (mv&&mv.savAccountId) || state.savingsAccountId || (state.accounts[0]&&state.accounts[0].id);
+  box.innerHTML = `<div class="mh"><span>${isUse?'貯金から使う':'貯金に貯める'}(${escapeHtml(g.name)})</span><button id="mClose">✕</button></div>
+    <div class="form-field"><label>${isUse?'使った日':'貯めた日'}</label><input type="date" id="gmDate" value="${mv?mv.date:todayStr()}"></div>
+    <div class="form-field"><label>金額(円)</label><input type="text" id="gmAmt" class="amt-input" value="${mv?(+mv.amount).toLocaleString('ja-JP'):''}" inputmode="numeric"></div>
+    <div class="form-field"><label>${isUse?'移し先の財布':'出どころの財布'}</label><select id="gmAcc">${accountOptionsHtml(mv?mv.accountId:(state.accounts[0]&&state.accounts[0].id))}</select></div>
+    <div class="form-field"><label>貯金を置いている口座</label><select id="gmSav">${accountOptionsHtml(savDef)}</select></div>
+    <div class="form-field"><label>メモ(なくても可)</label><input type="text" id="gmMemo" value="${mv?escapeHtml(mv.memo||''):''}" placeholder="例：飲み会の支払い"></div>
+    <div style="font-size:12px;color:var(--text-sub);margin-bottom:10px;">${isUse?'貯金の口座から財布へお金を移します。この期の今期余剰金が、その金額だけ増えます。':'財布から貯金の口座へお金を移します。この期の今期余剰金が、その金額だけ減ります。'}</div>
+    <div id="gmErr" style="color:var(--danger);font-size:12px;min-height:16px;"></div>
+    <div class="form-actions"><button class="cancel" id="gmBack">戻る</button><button class="save" id="gmSave">保存</button></div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('mClose').onclick = closeModal;
+  document.getElementById('gmBack').onclick = ()=> openGoalForm(g);
+  document.getElementById('gmSave').onclick = async (e)=>{
+    const err = document.getElementById('gmErr');
+    const date = document.getElementById('gmDate').value;
+    const amount = parseAmt(document.getElementById('gmAmt').value);
+    const acc = document.getElementById('gmAcc').value, sav = document.getElementById('gmSav').value;
+    const memo = document.getElementById('gmMemo').value.trim();
+    if(!date){ err.textContent='日付を選んでください'; return; }
+    if(!(amount>0)){ err.textContent='金額を正しく入力してください'; return; }
+    if(!acc || !sav){ err.textContent='口座を選んでください'; return; }
+    e.currentTarget.disabled = true;
+    let transferId = mv ? (mv.transferId||null) : null;
+    const tdata = isUse ? { fromAccountId: sav, toAccountId: acc, amount, date, memo: `貯金(${g.name})${memo?' '+memo:''}` } : { fromAccountId: acc, toAccountId: sav, amount, date, memo: `貯金(${g.name})${memo?' '+memo:''}` };
+    if(acc===sav){
+      if(transferId){ try{ await deleteDoc(doc(db,'users',state.uid,'transfers',transferId)); }catch(x){} transferId = null; }
+    } else if(transferId){
+      await updateDoc(doc(db,'users',state.uid,'transfers',transferId), tdata);
+    } else {
+      const r = await addDoc(collection(db,'users',state.uid,'transfers'), {...tdata, createdAt:Date.now()});
+      transferId = r.id;
+    }
+    const item = { id: mv?mv.id:('m'+Date.now()), type, date, amount, accountId: acc, savAccountId: sav, memo, transferId };
+    const moves = (g.moves||[]).slice(); if(idx!=null) moves[idx]=item; else moves.push(item);
+    await updateDoc(doc(db,'users',state.uid,'goals',g.id), { moves });
+    closeModal();
+    setTimeout(()=>{ const ng = state.goals.find(x=>x.id===gid); if(ng) openGoalForm(ng); }, 500);
+  };
+}
 function openGoalPastEdit(gid, selStart){
   const g = state.goals.find(x=>x.id===gid); if(!g){ closeModal(); return; }
   const box = document.getElementById('modalBox');
