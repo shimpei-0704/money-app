@@ -62,7 +62,9 @@
   .donut-legend{ display:grid; grid-template-columns:max-content max-content max-content; column-gap:16px; row-gap:4px; font-size:13px; align-content:center; }
   .donut-legend .pc{ text-align:right; min-width:38px; color:var(--text-sub); }
   .donut-legend .am{ text-align:right; font-weight:600; }
-  .row2.kpi3{ grid-template-columns:1fr; gap:8px; }
+  .row2.kpi3{ grid-template-columns:calc((100% - 16px)/3); gap:8px; }
+  .kpi3 .card{ padding:12px 10px; }
+  .kpi3 .card-value{ font-size:17px; white-space:nowrap; }
   
   .sav-card{ margin-bottom:0; }
   .sav-detail{ font-size:12px; margin-bottom:8px; min-height:18px; }
@@ -72,8 +74,10 @@
   .sav-col{ flex:1; min-width:0; display:flex; align-items:flex-end; justify-content:center; cursor:pointer; position:relative; }
   .sav-col.sel{ background:rgba(255,255,255,.07); }
   .sav-stack{ width:55%; max-width:26px; display:flex; flex-direction:column-reverse; border-radius:3px 3px 0 0; overflow:hidden; }
-  .sav-g{ display:grid; grid-template-columns:minmax(0,1fr) auto auto; column-gap:18px; row-gap:4px; align-items:center; }
+  .sav-g{ display:grid; grid-template-columns:minmax(0,1fr) auto auto auto auto; column-gap:12px; row-gap:4px; align-items:center; }
   .sav-g .a{ text-align:right; white-space:nowrap; }
+  .sav-g.d5{ font-size:12px; }
+  @media (max-width:899px){ .sav-g.d5{ font-size:11px; column-gap:8px; } }
   .sav-g .h{ color:var(--text-sub); font-size:11px; }
   .sav-g .t{ font-weight:600; border-top:1px solid var(--border); padding-top:5px; margin-top:2px; }
   .sav-line{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
@@ -369,7 +373,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/25-E</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/25-G</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -1409,8 +1413,9 @@ function renderSummary(){
   let savHtml = '';
   if(state.goals.length){
     const so = state.sumOffset||0; let rows = [];
-    const GC = ['#3FB89A','#4DA6FF','#B58CF0','#FF7AA2','#E8946A','#9BD14B'];
-    const gcol = i=>GC[i%GC.length];
+    const GC = ['#3FB89A','#4DA6FF','#FF7AA2','#E8946A','#9BD14B'];
+    let gk = 0; const GCOL = state.goals.map(g=>/免許/.test(g.name) ? '#B58CF0' : GC[gk++%GC.length]);
+    const gcol = i=>GCOL[i];
     for(let k=so-11;k<=so;k++){
       const P=periodByOffset(k), N=periodByOffset(k+1);
       const per = state.goals.map((g,i)=>{ const c0=priorSavingsG(g,P.start), c1=priorSavingsG(g,N.start); return {g,i,bar:c1-c0,cum:c1}; });
@@ -1420,7 +1425,8 @@ function renderSummary(){
     const n = rows.length, mb = Math.max(1,...rows.map(r=>r.per.reduce((x,y)=>x+Math.max(0,y.bar),0))), mc = Math.max(1,...rows.map(r=>Math.max(r.cum,...r.per.map(x=>x.cum))));
     const fdS = d=>d.slice(5).replace('-','/');
     const sg = v=>(v>0?'+':(v<0?'-':''))+yen(Math.abs(v));
-    const det = (r,show)=>`<div class="sav-dd" style="display:${show?'block':'none'}"><div style="color:var(--text-sub);margin-bottom:4px;">${fdS(r.P.start)}〜${fdS(r.P.end)}</div><div class="sav-g"><span></span><span class="a h">今期</span><span class="a h">累計</span>${r.per.filter(x=>x.bar!==0||x.cum!==0).map(x=>`<span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${gcol(x.i)};margin-right:6px;"></i>${escapeHtml(x.g.name)}</span><span class="a">${sg(x.bar)}</span><span class="a">${yen(x.cum)}</span>`).join('')}<span class="t">合計</span><span class="a t">${sg(r.bar)}</span><span class="a t">${yen(r.cum)}</span></div></div>`;
+    const tgt = state.goals.map(g=>({t:g.targetAmount>0?yen(g.targetAmount):'-', f:goalForecast(g).replace('ごろ','')}));
+    const det = (r,show)=>`<div class="sav-dd" style="display:${show?'block':'none'}"><div style="color:var(--text-sub);margin-bottom:4px;">${fdS(r.P.start)}〜${fdS(r.P.end)}</div><div class="sav-g d5"><span></span><span class="a h">今期</span><span class="a h">累計</span><span class="a h">目標金額</span><span class="a h">達成予定</span>${r.per.filter(x=>x.bar!==0||x.cum!==0).map(x=>`<span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${gcol(x.i)};margin-right:5px;"></i>${escapeHtml(x.g.name)}</span><span class="a">${sg(x.bar)}</span><span class="a">${yen(x.cum)}</span><span class="a">${tgt[x.i].t}</span><span class="a">${tgt[x.i].f}</span>`).join('')}<span class="t">合計</span><span class="a t">${sg(r.bar)}</span><span class="a t">${yen(r.cum)}</span><span class="t"></span><span class="t"></span></div></div>`;
     const pts = rows.map((r,i)=>`${((i+.5)/n*100).toFixed(2)},${(100-Math.max(0,r.cum)/mc*92).toFixed(2)}`).join(' ');
     savHtml = `<div class="cat-sav"><h2 class="screen-title">貯蓄推移</h2>
     <div class="card sav-card"><div class="sav-detail">${rows.map((r,i)=>det(r,i===n-1)).join('')}</div>
@@ -1429,7 +1435,6 @@ function renderSummary(){
         ${rows.map((r,i)=>`<span class="sav-dot" style="left:${((i+.5)/n*100).toFixed(2)}%;bottom:${(Math.max(0,r.cum)/mc*92).toFixed(2)}%"></span>`).join('')}</div>
       <div class="sav-x">${rows.map(r=>`<span>${fdS(r.P.start)}</span>`).join('')}</div>
       <div class="sav-lg">${state.goals.map((g,i)=>`<span style="margin-right:10px;white-space:nowrap;"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${gcol(i)};margin-right:4px;"></i>${escapeHtml(g.name)}</span>`).join('')}<span style="white-space:nowrap;"><i style="display:inline-block;width:12px;height:3px;background:#F5C84C;margin-right:4px;vertical-align:middle;"></i>合計の積み上がり</span><br>棒は、その期の貯蓄。線は、積み上がった合計(目標ごとの線と、黄色の合計)。棒をタップすると内訳が出ます。</div>
-      <div class="sav-g" style="font-size:12px;margin-top:10px;border-top:1px solid var(--border);padding-top:8px;"><span class="h">目標</span><span class="a h">目標金額</span><span class="a h">達成の見込み</span>${state.goals.map((g,i)=>`<span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${gcol(i)};margin-right:6px;"></i>${escapeHtml(g.name)}</span><span class="a">${g.targetAmount>0?yen(g.targetAmount):'-'}</span><span class="a">${goalForecast(g)}</span>`).join('')}</div>
       <div style="font-size:10px;color:var(--text-sub);margin-top:6px;">見込みは、今の毎月の貯蓄額とボーナス予定の平均で、このまま続けた場合の計算です。</div></div></div>`;
   }
   let rankHtml = '';
