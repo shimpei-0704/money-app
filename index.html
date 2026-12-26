@@ -374,7 +374,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/26-D</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/26-F</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -1260,7 +1260,7 @@ function cmpGraphHtml(){
     const P = periodByOffset(k);
     if(todayS < P.start || !firstTx || P.end < firstTx) continue;
     const isNow = todayS <= P.end, r = periodResult(P, isNow?todayS:null);
-    rows.push({P,isNow,i:r.income,s:r.savings,f:r.fixedPlan,b:r.budgetPlan,x:r.extra,y:r.usable,c:r.carry});
+    rows.push({P,isNow,i:r.income,s:r.savings,f:r.fixedPlan,b:r.budget,x:r.extra,y:r.usable,c:r.carry});
   }
   if(!rows.length) return '';
   const n = rows.length;
@@ -1268,10 +1268,10 @@ function cmpGraphHtml(){
   const item = state.cgItem || 'y';
   const K = ['s','f','b','x','y'];
   const C = {i:'#9AA5B1',s:'#3FB89A',f:'#4DA6FF',b:'#B58CF0',x:'#E8946A',y:'#F5C84C',c:'#FF7AA2'};
-  const NM = {i:'収入',s:'貯蓄',f:'固定費',b:'予算',x:'流動費',y:'今期余剰金',c:'累計余剰金'};
+  const NM = {i:'収入',s:'貯蓄',f:'固定費',b:'予算(実際)',x:'流動費',y:'今期余剰金',c:'累計余剰金'};
   const fdS = d=>d.slice(5).replace('-','/');
   const lab = r=>r.isNow?'今期':fdS(r.P.start);
-  const man = v=>Math.abs(v)>=10000 ? `${(Math.round(v/1000)/10).toLocaleString('ja-JP')}万` : `${v.toLocaleString('ja-JP')}`;
+  const man = v=>yen(v);
   const W = wide?640:340, H = wide?330:260, L = 6, top = 16, bot = 24, fs = wide?12:11;
   const cw = (W-L*2)/n;
   const mxBars = Math.max(1,...rows.map(r=>Math.max(r.i,r.s,r.f,r.b,r.x,r.y)));
@@ -1282,7 +1282,7 @@ function cmpGraphHtml(){
   const span = mx-mn, mag = Math.pow(10,Math.floor(Math.log10(span/4))), st = [1,2,5,10].map(q=>q*mag).find(q=>span/q<=5) || mag*10;
   const Z = top+(H-top-bot)*mx/span, Y = v=>Z-v/span*(H-top-bot);
   let g = '';
-  for(let v=Math.ceil(mn/st)*st; v<=mx; v+=st){ g += `<line x1="${L}" x2="${W-L}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--border);"/><text x="${L}" y="${Y(v)-2}" font-size="9" style="fill:var(--text-sub);">${v/10000}万</text>`; }
+  for(let v=Math.ceil(mn/st)*st; v<=mx; v+=st){ g += `<line x1="${L}" x2="${W-L}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--border);"/><text x="${L}" y="${Y(v)-2}" font-size="9" style="fill:var(--text-sub);">${v.toLocaleString('ja-JP')}円</text>`; }
   rows.forEach((r,j)=>{
     g += `<rect class="cg-hl" data-j="${j}" x="${L+j*cw}" y="0" width="${cw}" height="${H-bot}" fill="rgba(255,255,255,.09)" style="display:${j===sel?'block':'none'};"/>`;
     const bw = Math.min(wide?22:16,(cw-10)/5), x0 = L+j*cw+(cw-bw*5)/2;
@@ -1296,21 +1296,21 @@ function cmpGraphHtml(){
   if(cumIn) g += `<polyline points="${pt('c',Y)}" fill="none" stroke="${C.c}" stroke-width="2.5" stroke-dasharray="6 3" pointer-events="none"/>` + rows.map((r,j)=>`<circle cx="${L+(j+.5)*cw}" cy="${Y(r.c)}" r="3.5" fill="${C.c}" pointer-events="none"/>`).join('');
   let cumSvg = '';
   if(!cumIn){
-    const h2 = wide?110:90, t2 = 18, b2 = 6, mn2 = Math.min(0,...rows.map(r=>r.c)), sp2 = mxC-mn2, Y2 = v=>t2+(h2-t2-b2)*(mxC-v)/sp2;
-    cumSvg = `<div style="font-size:12px;color:var(--text-sub);margin:8px 0 2px;"><i style="display:inline-block;width:16px;height:0;border-top:2px dashed ${C.c};margin-right:4px;vertical-align:middle;"></i>累計余剰金(別の目盛り)</div><svg viewBox="0 0 ${W} ${h2}" width="100%" role="img" aria-label="累計余剰金の推移"><line x1="${L}" x2="${W-L}" y1="${Y2(0)}" y2="${Y2(0)}" style="stroke:var(--border);"/><polyline points="${pt('c',Y2)}" fill="none" stroke="${C.c}" stroke-width="2.5" stroke-dasharray="6 3"/>${rows.map((r,j)=>`<circle cx="${L+(j+.5)*cw}" cy="${Y2(r.c)}" r="3.5" fill="${C.c}"/><text x="${L+(j+.5)*cw}" y="${Y2(r.c)-7}" text-anchor="middle" font-size="${fs}" style="fill:var(--text);">${man(r.c)}</text>`).join('')}</svg>`;
+    const stg0 = (W-12)/n < 100, h2 = wide?110:90+(stg0?14:0), t2 = stg0?32:18, b2 = 6, mn2 = Math.min(0,...rows.map(r=>r.c)), sp2 = mxC-mn2, Y2 = v=>t2+(h2-t2-b2)*(mxC-v)/sp2;
+    cumSvg = `<div style="font-size:12px;color:var(--text-sub);margin:8px 0 2px;"><i style="display:inline-block;width:16px;height:0;border-top:2px dashed ${C.c};margin-right:4px;vertical-align:middle;"></i>累計余剰金(別の目盛り)</div><svg viewBox="0 0 ${W} ${h2}" width="100%" role="img" aria-label="累計余剰金の推移"><line x1="${L}" x2="${W-L}" y1="${Y2(0)}" y2="${Y2(0)}" style="stroke:var(--border);"/><polyline points="${pt('c',Y2)}" fill="none" stroke="${C.c}" stroke-width="2.5" stroke-dasharray="6 3"/>${rows.map((r,j)=>`<circle cx="${L+(j+.5)*cw}" cy="${Y2(r.c)}" r="3.5" fill="${C.c}"/><text x="${L+(j+.5)*cw}" y="${Y2(r.c)-7-(stg0&&j%2?14:0)}" text-anchor="middle" font-size="${fs}" style="fill:var(--text);">${man(r.c)}</text>`).join('')}</svg>`;
   }
   const chips = rows.map((r,j)=>`<button class="trend-gran-btn cg-chip ${j===sel?'active':''}" data-j="${j}">${lab(r)}</button>`).join('');
   const lg = K.map(k=>`<span style="margin-right:10px;white-space:nowrap;"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${C[k]};margin-right:4px;"></i>${k==='y'?'余剰金':NM[k]}</span>`).join('') + `<span style="margin-right:10px;white-space:nowrap;"><i style="display:inline-block;width:16px;height:2px;background:${C.i};margin-right:4px;vertical-align:middle;"></i>収入(線)</span>${cumIn?`<span style="white-space:nowrap;"><i style="display:inline-block;width:16px;height:0;border-top:2px dashed ${C.c};margin-right:4px;vertical-align:middle;"></i>累計余剰金(線)</span>`:''}`;
   const left = `<div class="card cg-card" style="margin-bottom:14px;"><div class="an-sub">期のボタンか棒を押すと、その期の金額が出ます。棒は、左から貯蓄・固定費・予算・流動費・今期余剰金(マイナスは赤)です。</div><div class="trend-toggle cg-chips" style="margin:0 0 8px;flex-wrap:wrap;">${chips}</div><div style="font-size:12px;line-height:1.9;margin-bottom:4px;">${lg}</div><svg class="cg-main" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="期ごとの比較のグラフ">${g}</svg>${cumSvg}</div>`;
   const row = (k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--border);"><span style="font-size:14px;"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${C[k]};margin-right:8px;"></i>${NM[k]}</span><b style="font-size:17px;font-weight:600;color:${v<0?'#E5534B':'var(--text)'};">${yen(v)}</b></div>`;
-  const panel = `<div class="card cg-panel" style="margin-bottom:14px;">${rows.map((r,j)=>`<div class="cg-dd" data-j="${j}" style="display:${j===sel?'block':'none'};"><div style="color:var(--text-sub);font-size:13px;margin-bottom:4px;">${fdS(r.P.start)}〜${fdS(r.P.end)}${r.isNow?'(今期・今日まで)':''}</div>${['i','s','f','b','x','y','c'].map(k=>row(k,r[k])).join('')}</div>`).join('')}</div>`;
+  const panel = `<div class="card cg-panel" style="margin-bottom:14px;">${rows.map((r,j)=>`<div class="cg-dd" data-j="${j}" style="display:${j===sel?'block':'none'};"><div style="color:var(--text-sub);font-size:13px;margin-bottom:4px;">${fdS(r.P.start)}〜${fdS(r.P.end)}${r.isNow?'(今期・今日まで)':''}</div>${['i','s','f','b','x','y','c'].map(k=>row(k,r[k])).join('')}<div style="font-size:11px;color:var(--text-sub);margin-top:6px;">予算は実際に使った額です。余剰金は、決めた予算の額で計算しているので、使い残しの分だけ、合計が合いません。</div></div>`).join('')}</div>`;
   const OR='#E8A33D', GR='#2E9E6B';
-  const IW = wide?520:340, IH = wide?220:200, it = 22, ib = 36, icw = (IW-12)/n;
+  const IW = wide?520:340, icw = (IW-12)/n, stg = icw < 92, anyNeg = rows.some(r=>['i','s','f','b','x','y','c'].some(k=>r[k]<0)), IH = (wide?220:200)+(stg?14:0)+(anyNeg?16:0), it = 22+(stg?14:0), ib = 36+(anyNeg?16:0);
   const itemSvg = k=>{
     const vals = rows.map(r=>r[k]), imx = Math.max(1,...vals), imn = Math.min(0,...vals), isp = imx-imn, iZ = it+(IH-it-ib)*imx/isp;
     let t = '';
     rows.forEach((r,j)=>{ const v=r[k], h=Math.max(1,Math.abs(v)/isp*(IH-it-ib)), bw=Math.min(40,icw*.55), x=6+j*icw+(icw-bw)/2, y=v>=0?iZ-h:iZ;
-      t += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${v<0?'#E5534B':C[k]}" opacity="${j===sel?1:.75}"/><text x="${6+(j+.5)*icw}" y="${v>=0?y-5:y+h+13}" text-anchor="middle" font-size="${fs}" style="fill:${v<0?'#E5534B':'var(--text)'};">${man(v)}</text><text x="${6+(j+.5)*icw}" y="${IH-18}" text-anchor="middle" font-size="${fs}" style="fill:var(--text-sub);">${lab(r)}</text>`;
+      t += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${v<0?'#E5534B':C[k]}" opacity="${j===sel?1:.75}"/><text x="${6+(j+.5)*icw}" y="${v>=0?y-5-(stg&&j%2?14:0):y+h+13+(stg&&j%2?14:0)}" text-anchor="middle" font-size="${fs}" style="fill:${v<0?'#E5534B':'var(--text)'};">${man(v)}</text><text x="${6+(j+.5)*icw}" y="${IH-18}" text-anchor="middle" font-size="${fs}" style="fill:var(--text-sub);">${lab(r)}</text>`;
       if(j>0 && vals[j-1]>0){ const d=Math.round((v-vals[j-1])/vals[j-1]*100); t += `<text x="${6+(j+.5)*icw}" y="${IH-4}" text-anchor="middle" font-size="${fs-1}" fill="${d>0?OR:(d<0?GR:'#888')}">${d>0?'+':''}${d}%</text>`; } });
     return t + `<line x1="6" x2="${IW-6}" y1="${iZ}" y2="${iZ}" style="stroke:var(--border-strong,#555);"/>`;
   };
