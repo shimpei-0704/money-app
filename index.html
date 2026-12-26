@@ -373,7 +373,7 @@
   <div id="shell">
     <div id="screenArea"></div>
 
-    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/25-G</div>
+    <div id="verMark" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:var(--text-sub);z-index:5;pointer-events:none;">版 12/26-A</div>
     <div id="tabbar">
       <button class="tab-btn" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
       <button class="tab-btn" data-screen="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>入力</span></button>
@@ -448,6 +448,7 @@ const state = {
   sumRangeManual: false,
   sumOffset: 0,
   savingsAccountId: '',
+  lowSurplus: 30000,
   trendGranularity: 'month',
   trendRange: null,
   trendRangeManual: false,
@@ -624,6 +625,7 @@ function listenAll(){
   unsubs.push(onSnapshot(doc(db,'users',state.uid,'meta','settings'), snap => {
     state.monthStartDay = snap.exists() ? (snap.data().monthStartDay||1) : 1;
     state.savingsAccountId = snap.exists() ? (snap.data().savingsAccountId||'') : '';
+    state.lowSurplus = (snap.exists() && snap.data().lowSurplus!=null) ? Number(snap.data().lowSurplus) : 30000;
     state.periodOverrides = snap.exists() ? (snap.data().periodOverrides||{}) : {};
     state.periodSnaps = snap.exists() ? (snap.data().periodSnaps||{}) : {};
     markLoaded('settings'); render();
@@ -732,6 +734,64 @@ function goalMonthlyPart(g, pStart){
 function bonusSum(g, beforeStr){ return Object.entries(g.bonusContrib||{}).filter(([k])=>!beforeStr||k<beforeStr).reduce((y,[,v])=>y+(+v||0),0); }
 function goalMoveNet(g, from, to){ return (g.moves||[]).filter(m=>(!from||m.date>=from)&&(!to||m.date<to)).reduce((x,m)=>x+(m.type==='add'?(+m.amount||0):-(+m.amount||0)),0); }
 function reservedFor(pStart){ const pe = getPeriodForDate(parseDateStr(pStart)).end; return state.goals.reduce((x,g)=>x+goalMonthlyPart(g,pStart)+((g.bonusContrib||{})[pStart]||0)+goalMoveNet(g,pStart,pe),0); }
+function surColor(v){ if(v<0) return '#E5534B'; if(v<(state.lowSurplus>=0?state.lowSurplus:30000)) return '#F2A29B'; return ''; }
+function carryNow(extraTx){
+  const cur = periodByOffset(0);
+  if(extraTx) state.transactions.push(extraTx);
+  try{ return periodResult(cur, todayStr()).carry; } finally { if(extraTx) state.transactions.pop(); }
+}
+function surplusCheck(tx){
+  if(tx.type!=='expense') return null;
+  const cur = periodByOffset(0);
+  if(tx.date < cur.start || tx.date > todayStr()) return null;
+  const before = carryNow(null), after = carryNow(tx);
+  return after<0 ? { before, after } : null;
+}
+function surplusDialog(w){
+  return new Promise(resolve=>{
+    const box = document.getElementById('modalBox');
+    const canGoal = state.goals.some(g=>goalCumulative(g)>0);
+    box.innerHTML = `<div class="mh"><span>余剰金が足りません</span><button id="mClose">✕</button></div>
+      <div style="font-size:14px;line-height:1.8;margin-bottom:12px;">この支出で、余剰金(合計)が <b style="color:#E5534B;">${yen(w.after)}</b> になります。<br><span style="font-size:12px;color:var(--text-sub);">今は ${yen(w.before)} です。${canGoal?'貯金から使うと、足りない分を貯金でまかなえます。':''}</span></div>
+      <div class="form-actions" style="flex-wrap:wrap;gap:8px;">
+        <button class="cancel" id="sdCancel">やめる</button>
+        <button class="cancel" id="sdSave">そのまま保存</button>
+        ${canGoal?'<button class="save" id="sdGoal">貯金から使う</button>':''}
+      </div>`;
+    document.getElementById('modalOverlay').classList.add('show');
+    const done = v=>{ closeModal(); resolve(v); };
+    document.getElementById('mClose').onclick = ()=>done('cancel');
+    document.getElementById('sdCancel').onclick = ()=>done('cancel');
+    document.getElementById('sdSave').onclick = ()=>done('save');
+    const g = document.getElementById('sdGoal'); if(g) g.onclick = ()=>done('goal');
+  });
+}
+function openGoalPick(shortfall){
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `<div class="mh"><span>どの貯金から使いますか？</span><button id="mClose">✕</button></div>
+    <div style="font-size:12px;color:var(--text-sub);margin-bottom:8px;">足りない額：${yen(shortfall)}</div>
+    ${state.goals.map(g=>`<div class="list-row gp-row" data-id="${g.id}" style="cursor:pointer;"><span>${escapeHtml(g.name)}</span><span>貯金 ${yen(goalCumulative(g))} ›</span></div>`).join('')}
+    <div class="form-actions"><button class="cancel" id="gpCancel">あとで</button></div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('mClose').onclick = closeModal;
+  document.getElementById('gpCancel').onclick = closeModal;
+  box.querySelectorAll('.gp-row').forEach(r=>{ r.onclick = ()=> openGoalMove(r.dataset.id,'use',null,shortfall); });
+}
+function openSurplusForm(){
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `<div class="mh"><span>余剰金の警告</span><button id="mClose">✕</button></div>
+    <div class="form-field"><label>この金額より少なくなったら、赤く表示(円)</label><input type="text" id="surAmt" class="amt-input" inputmode="numeric" value="${(state.lowSurplus>=0?state.lowSurplus:30000).toLocaleString('ja-JP')}"></div>
+    <div style="font-size:11px;color:var(--text-sub);margin-bottom:12px;">この金額より少ないと薄い赤、マイナスになると濃い赤で出ます。</div>
+    <div class="form-actions"><button class="cancel" id="surCancel">キャンセル</button><button class="save" id="surSave">保存</button></div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('mClose').onclick = closeModal;
+  document.getElementById('surCancel').onclick = closeModal;
+  document.getElementById('surSave').onclick = async ()=>{
+    const v = parseAmt(document.getElementById('surAmt').value);
+    await setDoc(doc(db,'users',state.uid,'meta','settings'), { lowSurplus: Math.max(0,v||0) }, {merge:true});
+    closeModal();
+  };
+}
 function goalForecast(g){
   if(!(g.targetAmount>0)) return '目標金額なし';
   const cum = goalCumulative(g); if(cum>=g.targetAmount) return '達成済み';
@@ -921,17 +981,17 @@ function renderHome(){
       <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px;">
         <div style="display:flex;justify-content:space-between;align-items:baseline;">
           <div class="card-label" style="margin-bottom:0;">これまでの累計余剰金</div>
-          <div style="font-size:16px;font-weight:600;color:${(carryover-usableNow)>=0?'var(--text)':'var(--danger)'};">${yen(carryover-usableNow)}</div>
+          <div style="font-size:16px;font-weight:600;color:${surColor(carryover-usableNow)||'var(--text)'};">${yen(carryover-usableNow)}</div>
         </div>
 <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;">
           <div class="card-label" style="margin-bottom:0;">今期余剰金<span style="font-size:11px;margin-left:6px;">${(()=>{ const endInc=new Date(period.endDate); endInc.setDate(endInc.getDate()-1); return `${period.startDate.getMonth()+1}/${period.startDate.getDate()} 〜 ${endInc.getMonth()+1}/${endInc.getDate()}`; })()}${period.overridden?'(個別設定中)':''}</span></div>
-          <div class="card-value" style="margin:0;color:${usableNow>=0?'var(--text)':'var(--danger)'};">${yen(usableNow)}</div>
+          <div class="card-value" style="margin:0;color:${surColor(usableNow)||'var(--text)'};">${yen(usableNow)}</div>
         </div>
         ${advOutPeriod>0?`<div style="font-size:11px;color:var(--text-sub);text-align:right;margin-top:2px;">※立替中 ${yen(advOutPeriod)} 精算後 ${yen(usableNow+advOutPeriod)}</div>`:''}
         <div style="font-size:11px;color:var(--success);text-align:right;margin-top:2px;">リセットまで あと${(()=>{ const t0=new Date(today.getFullYear(),today.getMonth(),today.getDate()); return Math.round((period.endDate-t0)/86400000); })()}日</div>
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
           <div class="card-label" style="margin-bottom:0;">合計</div>
-          <div style="font-size:20px;font-weight:700;color:${carryover>=0?'var(--text)':'var(--danger)'};">${yen(carryover)}</div>
+          <div style="font-size:20px;font-weight:700;color:${surColor(carryover)||'var(--text)'};">${yen(carryover)}</div>
         </div>
         ${advOutAll>0?`<div style="font-size:11px;color:var(--text-sub);text-align:right;margin-top:2px;">※立替中 ${yen(advOutAll)} 精算後 ${yen(carryover+advOutAll)}</div>`:''}
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;">
@@ -1226,7 +1286,8 @@ function renderMultiPeriod(){
   const metric = (label,key,pct,strong,note)=>`<tr><td${strong?' style="font-weight:600;color:var(--text);"':''}>${label}</td>${cols.map((c,i)=>{
     if(c.none) return `<td style="color:var(--text-sub);">${c.norec?'記録なし':'-'}</td>`;
     const prev = (i>0 && !cols[i-1].none) ? cols[i-1].r[key] : null;
-    return `<td${strong?' style="font-weight:600;"':''}${key==='savings'?``:''}>${cell(c.r[key],prev,pct)}${note?note(c.r, i>0&&!cols[i-1].none?cols[i-1].r:null):''}</td>`;
+    const sc = ['frame','usable','carry'].includes(key) ? surColor(c.r[key]) : '';
+    return `<td${(strong||sc)?` style="${strong?'font-weight:600;':''}${sc?`color:${sc};`:''}"`:''}>${cell(c.r[key],prev,pct)}${note?note(c.r, i>0&&!cols[i-1].none?cols[i-1].r:null):''}</td>`;
   }).join('')}</tr>`;
   const tableHtml = `<table class="mp-table"><thead><tr><th></th>${head}</tr></thead><tbody>
         ${metric('収入','income',true)}${metric('貯蓄','savings',true)}${metric('固定費','fixedPlan',true)}${metric('予算','budgetPlan',false,false,budNote)}${metric('期初めの余剰金<br>(収入−貯蓄−固定費−予算)','frame',false,false)}${metric('流動費','extra',true)}${metric('今期余剰金','usable',false,false,advNote1)}${metric('累計余剰金','carry',false,false,advNote2)}
@@ -1593,6 +1654,7 @@ function renderEdit(){
       </div>`).join('')}
     <button class="add-btn" id="addGoal">+ 目標を追加</button>
     <div class="list-row" id="periodRow" style="cursor:pointer;margin-top:14px;"><span>起算日</span><span style="color:var(--text-sub);">毎月${state.monthStartDay||1}日 ›</span></div>
+    <div class="list-row" id="surRow" style="cursor:pointer;"><span>余剰金の警告</span><span style="color:var(--text-sub);">${yen(state.lowSurplus>=0?state.lowSurplus:30000)}未満で赤く ›</span></div>
 
     <div class="section-label">予算設定</div>
     ${state.budgets.map(b=>{
@@ -1991,6 +2053,7 @@ function attachScreenEvents(){
       r.onclick = ()=>openGoalForm(state.goals.find(g=>g.id===r.dataset.id));
     });
     document.getElementById('periodRow').onclick = openPeriodForm;
+    document.getElementById('surRow').onclick = openSurplusForm;
     document.getElementById('addBudget').onclick = ()=>openBudgetForm(null);
     document.querySelectorAll('.budget-edit-row').forEach(r=>{
       r.onclick = ()=>openBudgetForm(state.budgets.find(b=>b.id===r.dataset.id));
@@ -2213,7 +2276,7 @@ function attachSwipeDelete(){
 
 /* ---- 入力保存 ---- */
 async function saveTransaction(keepGoing){
-  let bonusPending = null;
+  let bonusPending = null, goalShort = 0;
   const amt = parseAmt(document.getElementById('inAmt').value);
   const date = document.getElementById('inDate').value;
   const memo = document.getElementById('inMemo').value;
@@ -2237,7 +2300,10 @@ async function saveTransaction(keepGoing){
     const cat = document.getElementById('inCat').value;
     if(!cat){ msg.textContent = 'カテゴリを選択してください'; return; }
     if(!accountId){ msg.textContent = '口座を選択してください'; return; }
-    await addDoc(collection(db,'users',state.uid,'transactions'), { type:inputType, category:cat, amount:amt, date, memo, accountId, createdAt:Date.now() });
+    const wTx = { type:inputType, category:cat, amount:amt, date, memo, accountId, createdAt:Date.now() };
+    const warn = surplusCheck(wTx);
+    if(warn){ const ans = await surplusDialog(warn); if(ans==='cancel') return; if(ans==='goal') goalShort = -warn.after; }
+    await addDoc(collection(db,'users',state.uid,'transactions'), wTx);
     const catObj = state.categories.find(c=>c.id===cat);
     if(inputType==='income' && catObj && /ボーナス|賞与/.test(catObj.name) && state.goals.length) bonusPending = { date, amt };
   }
@@ -2250,6 +2316,7 @@ async function saveTransaction(keepGoing){
     state.screen='home'; render();
   }
   if(bonusPending) applyBonusAuto(bonusPending.date, bonusPending.amt);
+  if(goalShort>0) setTimeout(()=>openGoalPick(goalShort), 300);
 }
 
 /* ---- フォームモーダル群 ---- */
@@ -2291,7 +2358,11 @@ function openTransactionForm(existing, copyMode){
     const memo = document.getElementById('tMemo').value.trim();
     const accountId = document.getElementById('tAccount').value;
     if(copyMode){
-      await addDoc(collection(db,'users',state.uid,'transactions'), { type: existing.type, category, amount, date, memo, accountId, createdAt:Date.now() });
+      const cTx = { type: existing.type, category, amount, date, memo, accountId, createdAt:Date.now() };
+      const cw = surplusCheck(cTx); let cShort = 0;
+      if(cw){ const ans = await surplusDialog(cw); if(ans==='cancel') return; if(ans==='goal') cShort = -cw.after; }
+      await addDoc(collection(db,'users',state.uid,'transactions'), cTx);
+      if(cShort>0){ closeModal(); setTimeout(()=>openGoalPick(cShort), 300); return; }
     } else {
       await updateDoc(doc(db,'users',state.uid,'transactions',existing.id), { category, amount, date, memo, accountId });
     }
@@ -2449,7 +2520,7 @@ function openGoalForm(existing){
   };
 }
 
-function openGoalMove(gid, type, idx){
+function openGoalMove(gid, type, idx, prefill){
   const g = state.goals.find(x=>x.id===gid); if(!g){ closeModal(); return; }
   const mv = idx!=null ? g.moves[idx] : null;
   const box = document.getElementById('modalBox');
@@ -2457,16 +2528,16 @@ function openGoalMove(gid, type, idx){
   const savDef = (mv&&mv.savAccountId) || state.savingsAccountId || (state.accounts[0]&&state.accounts[0].id);
   box.innerHTML = `<div class="mh"><span>${isUse?'貯金から使う':'貯金に貯める'}(${escapeHtml(g.name)})</span><button id="mClose">✕</button></div>
     <div class="form-field"><label>${isUse?'使った日':'貯めた日'}</label><input type="date" id="gmDate" value="${mv?mv.date:todayStr()}"></div>
-    <div class="form-field"><label>金額(円)</label><input type="text" id="gmAmt" class="amt-input" value="${mv?(+mv.amount).toLocaleString('ja-JP'):''}" inputmode="numeric"></div>
+    <div class="form-field"><label>金額(円)</label><input type="text" id="gmAmt" class="amt-input" value="${mv?(+mv.amount).toLocaleString('ja-JP'):(prefill>0?Math.round(prefill).toLocaleString('ja-JP'):'')}" inputmode="numeric"></div>
     <div class="form-field"><label>${isUse?'移し先の財布':'出どころの財布'}</label><select id="gmAcc">${accountOptionsHtml(mv?mv.accountId:(state.accounts[0]&&state.accounts[0].id))}</select></div>
     <div class="form-field"><label>貯金を置いている口座</label><select id="gmSav">${accountOptionsHtml(savDef)}</select></div>
     <div class="form-field"><label>メモ(なくても可)</label><input type="text" id="gmMemo" value="${mv?escapeHtml(mv.memo||''):''}" placeholder="例：飲み会の支払い"></div>
-    <div style="font-size:12px;color:var(--text-sub);margin-bottom:10px;">${isUse?'貯金の口座から財布へお金を移します。この期の今期余剰金が、その金額だけ増えます。':'財布から貯金の口座へお金を移します。この期の今期余剰金が、その金額だけ減ります。'}</div>
+    <div style="font-size:12px;color:var(--text-sub);margin-bottom:10px;">${isUse?'貯金の口座から財布へお金を移します。この期の今期余剰金が、その金額だけ増えます。':'財布から貯金の口座へお金を移します。この期の今期余剰金が、その金額だけ減ります。'}${isUse?`<br>この目標の貯金：${yen(goalCumulative(g))}${(prefill>0&&goalCumulative(g)<prefill)?'(足りない額より少ないです)':''}`:''}</div>
     <div id="gmErr" style="color:var(--danger);font-size:12px;min-height:16px;"></div>
     <div class="form-actions"><button class="cancel" id="gmBack">戻る</button><button class="save" id="gmSave">保存</button></div>`;
   document.getElementById('modalOverlay').classList.add('show');
   document.getElementById('mClose').onclick = closeModal;
-  document.getElementById('gmBack').onclick = ()=> openGoalForm(g);
+  document.getElementById('gmBack').onclick = ()=> (prefill>0 ? openGoalPick(prefill) : openGoalForm(g));
   document.getElementById('gmSave').onclick = async (e)=>{
     const err = document.getElementById('gmErr');
     const date = document.getElementById('gmDate').value;
@@ -2491,7 +2562,7 @@ function openGoalMove(gid, type, idx){
     const moves = (g.moves||[]).slice(); if(idx!=null) moves[idx]=item; else moves.push(item);
     await updateDoc(doc(db,'users',state.uid,'goals',g.id), { moves });
     closeModal();
-    setTimeout(()=>{ const ng = state.goals.find(x=>x.id===gid); if(ng) openGoalForm(ng); }, 500);
+    if(!(prefill>0)) setTimeout(()=>{ const ng = state.goals.find(x=>x.id===gid); if(ng) openGoalForm(ng); }, 500);
   };
 }
 function openGoalPastEdit(gid, selStart){
