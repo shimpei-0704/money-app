@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家計簿アプリの説明書</title>
+<meta name="claude:search" content="個人用の家計簿アプリ(スマホとパソコンで使う)の使い方を説明するページ。ホーム、入力、集計、買い物、編集、立て替え、貯金の使い方を、仮の金額を入れた画面の図で説明する。説明書、マニュアル、取扱説明書とも呼ぶ。">
+<style>
+/* 配置: 左に目次、右に本文。各章は「文章+仮の画面」を横に並べる(スマホでは縦) */
+:root{
+  --bg:#f6f7f5; --card:#ffffff; --text:#1d2421; --sub:#5d6a64; --line:#dfe4e1; --accent:#1f8a6e; --accent-bg:#e2f3ee; --warn:#c0392b; --warn-bg:#fbe9e7;
+  --font:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181a;--card:#1c2225;--text:#e8ecea;--sub:#9aa7a1;--line:#2d3632;--accent:#3fb89a;--accent-bg:#1c3a33;--warn:#ff8a7d;--warn-bg:#3b2421;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181a;--card:#1c2225;--text:#e8ecea;--sub:#9aa7a1;--line:#2d3632;--accent:#3fb89a;--accent-bg:#1c3a33;--warn:#ff8a7d;--warn-bg:#3b2421;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.8;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 80px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px}
+nav.toc{position:sticky;top:16px;align-self:start;font-size:14px}
+nav.toc b{display:block;margin-bottom:8px}
+nav.toc a{display:block;padding:5px 10px;border-left:3px solid var(--line);color:var(--sub);text-decoration:none}
+nav.toc a:hover{color:var(--accent);border-color:var(--accent)}
+main{min-width:0}
+h1{font-size:28px;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:13px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0 0}
+section{margin-top:44px;scroll-margin-top:16px}
+h2{font-size:22px;margin:0 0 12px;padding-bottom:6px;border-bottom:2px solid var(--accent);text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p{margin:6px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+li{margin:3px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.tip{background:var(--accent-bg);border-radius:8px;padding:8px 12px;margin:10px 0;font-size:14.5px}
+.caution{background:var(--warn-bg);border-radius:8px;padding:8px 12px;margin:10px 0;font-size:14.5px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:0 8px;color:var(--sub);margin-left:6px;vertical-align:2px}
+dl.faq dt{font-weight:700;margin-top:16px}
+dl.faq dd{margin:2px 0 0}
+table.log{border-collapse:collapse;width:100%;font-size:14.5px}
+table.log td,table.log th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+table.log td:first-child{white-space:nowrap;font-weight:700;width:110px}
+
+/* 仮の画面(アプリは暗い画面なので、説明書の明暗に関わらず暗い色で描く) */
+.ph{--p-bg:#14181a;--p-card:#1c2225;--p-line:#2d3632;--p-text:#e8ecea;--p-sub:#9aa7a1;--p-acc:#3fb89a;--p-red:#e5534b;--p-yel:#f5c84c;--p-blue:#4da6ff;--p-pur:#b58cf0;--p-org:#e8946a;--p-pink:#ff7aa2;
+ background:var(--p-bg);color:var(--p-text);border:1px solid var(--p-line);border-radius:18px;padding:12px;font-size:13px;line-height:1.5;max-width:340px;width:100%;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.ph .lbl{display:inline-block;font-size:11px;background:var(--accent);color:#fff;border-radius:99px;padding:0 8px;margin-bottom:6px}
+.ph .pc{background:var(--p-card);border:1px solid var(--p-line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.ph .pt{font-size:12px;color:var(--p-sub);margin-bottom:2px}
+.ph .hd{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--p-line);border-radius:10px;padding:6px 10px;font-weight:700;background:var(--p-card)}
+.ph .hd small{display:block;text-align:center;color:var(--p-sub);font-weight:400}
+.ph .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0}
+.ph .r b{font-variant-numeric:tabular-nums;font-weight:600}
+.ph .big{font-size:20px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.ph .sm{font-size:11px;color:var(--p-sub)}
+.ph .red{color:var(--p-red)}.ph .pale{color:#f2a29b}.ph .grn{color:var(--p-acc)}
+.ph .bar{height:8px;border-radius:99px;background:var(--p-line);overflow:hidden;margin:4px 0}
+.ph .bar i{display:block;height:100%;background:var(--p-acc)}
+.ph .btn{display:block;text-align:center;border-radius:10px;padding:7px;margin-top:8px;background:var(--p-acc);color:#08201a;font-weight:700}
+.ph .btn.g{background:transparent;color:var(--p-text);border:1px solid var(--p-line);font-weight:400}
+.ph .chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.ph .chip{border:1px solid var(--p-line);border-radius:99px;padding:1px 10px;font-size:12px}
+.ph .chip.on{background:var(--p-acc);color:#08201a;border-color:var(--p-acc);font-weight:700}
+.ph .fld{border:1px solid var(--p-line);border-radius:8px;padding:6px 10px;margin:3px 0 7px;background:var(--p-bg)}
+.ph .tabs{display:flex;justify-content:space-around;border-top:1px solid var(--p-line);margin-top:10px;padding-top:8px;font-size:11px;color:var(--p-sub)}
+.ph .tabs span.on{color:var(--p-acc);font-weight:700}
+.ph .cols{display:flex;align-items:flex-end;gap:10px;height:90px;padding:4px 2px 0;border-bottom:1px solid var(--p-line)}
+.ph .cols div{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%}
+.ph .cols i{flex:1;border-radius:2px 2px 0 0;display:block}
+.ph .cl{display:flex;gap:10px;font-size:10px;color:var(--p-sub);text-align:center}.ph .cl span{flex:1}
+.ph .dlg{background:#0c0f10;border:1px solid var(--p-line);border-radius:12px;padding:12px;margin-top:8px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:12px}
+  nav.toc{position:static;display:flex;flex-wrap:wrap;gap:4px}
+  nav.toc b{width:100%}
+  nav.toc a{border:1px solid var(--line);border-radius:99px;padding:2px 12px}
+  .two{grid-template-columns:1fr}
+  .ph{margin:8px auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="目次">
+  <b>目次</b>
+  <a href="#intro">はじめに</a>
+  <a href="#home">ホーム</a>
+  <a href="#input">入力</a>
+  <a href="#summary">集計</a>
+  <a href="#shopping">買い物</a>
+  <a href="#edit">編集</a>
+  <a href="#advance">立て替えと振替</a>
+  <a href="#saving">貯金の使い方</a>
+  <a href="#faq">よくある疑問</a>
+  <a href="#log">更新履歴</a>
+</nav>
+<main>
+<header>
+  <h1>家計簿アプリの説明書</h1>
+  <p class="lead">版 12/26-F に対応(2026年12月26日)</p>
+  <div class="note">図の金額は、説明のための仮の数字です。あなたの実際の金額ではありません。</div>
+</header>
+
+<section id="intro">
+<h2>はじめに</h2>
+<div class="two"><div>
+<p>このアプリは、収入と支出を記録して、「今、自由に使えるお金がいくらか」を教えてくれる家計簿です。</p>
+<h3>お金の考え方</h3>
+<p>1か月(または、給料日から次の給料日まで)を1つの「期」として数えます。期の初めに、次の順で先に取り分けます。</p>
+<ol>
+<li>貯蓄(貯金に回すお金)</li>
+<li>固定費(家賃、通信費など、毎月決まって出るお金)</li>
+<li>予算(食費など、使う上限を決めたお金)</li>
+</ol>
+<p>収入からこの3つを引いて残ったお金が「期初めの余剰金」です。そこから、予算に入っていない支出(流動費)を引いたものが「今期余剰金」です。</p>
+<div class="tip">余剰金は、自由に使えるお金の目安です。マイナスになると、貯金を食いつぶしていることになります。</div>
+<h3>画面の切り替え</h3>
+<p>画面の下に5つのボタンがあります。ホーム、入力、集計、買い物、編集です。パソコンでは、同じボタンが左側に出ます。</p>
+<h3>期の始まる日</h3>
+<p>「編集」の「起算日」で、期が始まる日を決めます。たとえば25日にすると、25日から翌月24日までが1期になります。</p>
+</div>
+<div class="ph" aria-label="仮の画面: 下のボタン">
+  <span class="lbl">図 下のボタン</span>
+  <div class="pc" style="margin-top:0"><div class="pt">いまの期</div><div class="r"><span>2026/12/01〜12/31</span><b>今期</b></div></div>
+  <div class="tabs"><span class="on">ホーム</span><span>入力</span><span>集計</span><span>買い物</span><span>編集</span></div>
+</div></div>
+</section>
+
+<section id="home">
+<h2>ホーム</h2>
+<div class="two"><div>
+<p>アプリを開くと最初に出る画面です。今のお金の状況が、ここで分かります。</p>
+<h3>上のカード</h3>
+<ul>
+<li><b>期の切り替え</b>：左右の矢印で、前の期や次の期を見られます。「今期に戻す」で、今の期に戻ります。</li>
+<li><b>収入・支出・収支</b>：その期に入ったお金、出たお金、その差です。</li>
+<li><b>今期余剰金</b>：自由に使えるお金です。少なくなると、薄い赤で出ます。マイナスになると、濃い赤で出ます。</li>
+<li><b>これまでの累計余剰金</b>：前の期までの余りも含めた合計です。立て替え中のお金があるときは、「立替中 ◯円」と「精算後 ◯円」を、小さく添えます。</li>
+</ul>
+<div class="tip">「薄い赤」になる金額は、「編集」の「余剰金の警告」で変えられます。</div>
+<h3>そのほかの欄</h3>
+<ul>
+<li><b>予算の状況</b>：予算ごとに、使った額と残りが出ます。</li>
+<li><b>固定費の支払い予定</b>：払う日が来た固定費が並びます。「振替する」を押すと、口座から口座への移動を記録できます。</li>
+<li><b>立て替え(未精算)</b>：返してもらっていないお金です。押すと、立て替え管理の画面に進みます。</li>
+<li><b>貯蓄目標</b>：目標ごとの貯金額が出ます。「今期の貯蓄 ◯円 を入れた」にチェックを入れると、今期の貯蓄を入れたことになります。</li>
+<li><b>お知らせ</b>：1万円以上の支出などを知らせます。</li>
+<li><b>カレンダー</b>：日付を押すと、その日の記録を見られます。</li>
+</ul>
+</div>
+<div class="ph" aria-label="仮の画面: ホーム">
+  <span class="lbl">図 ホーム</span>
+  <div class="hd"><span>‹</span><div>2026/12/01〜12/31<small>今期</small></div><span>›</span></div>
+  <div class="pc">
+    <div class="r"><span>収入</span><b>300,000円</b></div>
+    <div class="r"><span>支出</span><b>182,000円</b></div>
+    <div class="r"><span>収支</span><b class="grn">+118,000円</b></div>
+  </div>
+  <div class="pc">
+    <div class="pt">今期余剰金</div><div class="big">45,000円</div>
+    <div class="pt" style="margin-top:6px">これまでの累計余剰金</div><div class="big pale">18,000円</div>
+    <div class="sm" style="text-align:right">※立替中 3,000円 精算後 21,000円</div>
+  </div>
+  <div class="pc">
+    <div class="pt">予算の状況</div>
+    <div class="r"><span>食費</span><b>32,000 / 40,000円</b></div><div class="bar"><i style="width:80%"></i></div>
+    <div class="r"><span>日用品</span><b>6,000 / 10,000円</b></div><div class="bar"><i style="width:60%"></i></div>
+  </div>
+  <div class="pc">
+    <div class="pt">貯蓄目標</div>
+    <div class="r"><span>旅行</span><b>120,000円</b></div>
+    <div class="sm" style="text-align:right">☑ 今期の貯蓄 20,000円 を入れた</div>
+  </div>
+</div></div>
+</section>
+
+<section id="input">
+<h2>入力</h2>
+<div class="two"><div>
+<p>お金の出入りを記録する画面です。上のボタンで、「支出」「収入」「立替」のどれかを選びます。</p>
+<h3>入力する項目</h3>
+<ol>
+<li><b>日付</b>：初期値は今日です。</li>
+<li><b>金額</b>：数字だけを入れます。</li>
+<li><b>カテゴリ</b>：食費など、種類を選びます。</li>
+<li><b>口座</b>：財布、銀行、電子マネーなど、お金が動いた場所を選びます。</li>
+<li><b>メモ</b>：好きなことを書けます(なくても構いません)。</li>
+</ol>
+<p>「保存する」で記録します。続けて何件も入れるときは、「保存して続けて入力」が便利です。</p>
+<h3>立替を入力するとき</h3>
+<p>「相手」の名前も入れます。はじめての相手は、「+ 新しい相手を入力」で追加します。</p>
+<h3>余剰金がマイナスになるとき</h3>
+<p>支出を保存して、今期の余剰金(合計)がマイナスになる場合は、確認の画面が出ます。</p>
+<ul>
+<li><b>やめる</b>：保存せずに戻ります。</li>
+<li><b>そのまま保存</b>：マイナスのまま記録します。</li>
+<li><b>貯金から使う</b>：足りない分を、貯金から出したことにします(くわしくは「貯金の使い方」)。</li>
+</ul>
+</div>
+<div class="ph" aria-label="仮の画面: 入力">
+  <span class="lbl">図 入力</span>
+  <div class="chips"><span class="chip on">支出</span><span class="chip">収入</span><span class="chip">立替</span></div>
+  <div class="pt">日付</div><div class="fld">2026/12/20</div>
+  <div class="pt">金額</div><div class="fld">3,500</div>
+  <div class="pt">カテゴリ</div><div class="fld">食費</div>
+  <div class="pt">口座</div><div class="fld">財布</div>
+  <div class="pt">メモ</div><div class="fld">スーパー</div>
+  <div class="btn">保存する</div><div class="btn g">保存して続けて入力</div>
+  <div class="dlg"><div style="font-weight:700">余剰金がマイナスになります</div>
+    <div class="sm" style="margin:4px 0 6px">保存すると、合計余剰金は −2,500円 になります。</div>
+    <div class="btn g">やめる</div><div class="btn g">そのまま保存</div><div class="btn">貯金から使う</div></div>
+</div></div>
+</section>
+
+<section id="summary">
+<h2>集計</h2>
+<div class="two"><div>
+<p>お金の動きを、数字とグラフで見る画面です。上の期の切り替えで、見たい期を選びます。</p>
+<h3>上から見ていくもの</h3>
+<ul>
+<li><b>集計</b>：その期の収入、支出、収支です。</li>
+<li><b>貯蓄推移</b>：目標ごとの貯金額の移り変わりです。グラフを押すと、目標ごとの今期の額、累計、目標金額、達成の見込みが出ます。</li>
+<li><b>カテゴリの割合(支出)</b>：何にいくら使ったかを、円グラフで表します。金額と％が出ます。</li>
+<li><b>支出ランキング(各期)</b>：使った額が多い順の一覧です。</li>
+<li><b>期間内の収支推移</b>：ボタンで「期・週・日」を切り替えて、収入と支出の動きを見ます。</li>
+</ul>
+<h3>期ごとの比較のグラフ</h3>
+<p>最大6期ぶんを並べて見られます。</p>
+<ul>
+<li>期のボタンか棒を押すと、その期が明るくなり、右に、全項目の金額が出ます。</li>
+<li>棒は、左から「貯蓄」「固定費」「予算(実際に使った額)」「流動費」「今期余剰金」です。マイナスは赤で、下向きに出ます。</li>
+<li>白い線は収入です。ピンクの点線は累計余剰金で、棒と目盛りが大きく違うときは、下の小さなグラフに分けて出ます。</li>
+<li>「項目ごとの推移」では、見たい項目を1つ選んで、期ごとの変化を大きく見られます。棒の下の％は、前の期と比べた増減です。</li>
+</ul>
+<div class="caution">予算の棒は、実際に使った額です。余剰金は、決めた予算の額で計算しているため、予算を使い残した期は、棒の合計が収入より少なく見えます。</div>
+<h3>期ごとの比較(表)</h3>
+<p>同じ内容を表にしたものです。「予算」の下の「(実際 ±◯円)」は、決めた額と実際に使った額の差です。</p>
+</div>
+<div class="ph" aria-label="仮の画面: 期ごとの比較のグラフ">
+  <span class="lbl">図 期ごとの比較のグラフ</span>
+  <div class="chips"><span class="chip">10/01</span><span class="chip">11/01</span><span class="chip on">今期</span></div>
+  <div class="cols">
+    <div><i style="height:12%;background:#3fb89a"></i><i style="height:60%;background:#4da6ff"></i><i style="height:25%;background:#b58cf0"></i><i style="height:20%;background:#e8946a"></i><i style="height:70%;background:#f5c84c"></i></div>
+    <div><i style="height:12%;background:#3fb89a"></i><i style="height:60%;background:#4da6ff"></i><i style="height:30%;background:#b58cf0"></i><i style="height:35%;background:#e8946a"></i><i style="height:55%;background:#f5c84c"></i></div>
+    <div style="background:rgba(255,255,255,.09)"><i style="height:12%;background:#3fb89a"></i><i style="height:60%;background:#4da6ff"></i><i style="height:24%;background:#b58cf0"></i><i style="height:10%;background:#e8946a"></i><i style="height:80%;background:#f5c84c"></i></div>
+  </div>
+  <div class="cl"><span>10/01</span><span>11/01</span><span>今期</span></div>
+  <div class="pc">
+    <div class="pt">12/01〜12/31(今期)</div>
+    <div class="r"><span>収入</span><b>300,000円</b></div>
+    <div class="r"><span>貯蓄</span><b>20,000円</b></div>
+    <div class="r"><span>固定費</span><b>100,000円</b></div>
+    <div class="r"><span>予算(実際)</span><b>38,000円</b></div>
+    <div class="r"><span>流動費</span><b>8,000円</b></div>
+    <div class="r"><span>今期余剰金</span><b>45,000円</b></div>
+    <div class="r"><span>累計余剰金</span><b>180,000円</b></div>
+  </div>
+</div></div>
+</section>
+
+<section id="shopping">
+<h2>買い物</h2>
+<div class="two"><div>
+<p>買うものをメモしておく画面です。</p>
+<ol>
+<li>「+ 見出しを追加」で、「スーパー」「ドラッグストア」のような見出しを作ります。</li>
+<li>見出しの中に、買うものを「追加」します。</li>
+<li>買ったものは、チェックを入れて印を付けます。</li>
+</ol>
+<div class="tip">同じアカウントでログインすれば、別のスマホやパソコンでも、同じ内容が見られます。</div>
+</div>
+<div class="ph" aria-label="仮の画面: 買い物">
+  <span class="lbl">図 買い物</span>
+  <div class="pc"><div class="pt">スーパー</div>
+    <div class="r"><span>☐ 牛乳</span></div><div class="r"><span>☐ 卵</span></div><div class="r"><span class="sm">☑ <s>食パン</s></span></div></div>
+  <div class="pc"><div class="pt">ドラッグストア</div><div class="r"><span>☐ 洗剤</span></div></div>
+  <div class="btn g">+ 見出しを追加</div>
+</div></div>
+</section>
+
+<section id="edit">
+<h2>編集</h2>
+<div class="two"><div>
+<p>アプリの設定を決める画面です。最初に、ここを整えておきます。</p>
+<ul>
+<li><b>起算日</b>：期が始まる日です。</li>
+<li><b>余剰金の警告</b>：余剰金が、いくら未満になったら、赤く出すかを決めます(初期値は30,000円)。</li>
+<li><b>口座</b>：財布、銀行、電子マネーなどを登録します。残高の出発点も入れます。</li>
+<li><b>収入カテゴリ・支出カテゴリ</b>：入力で選ぶ種類を、追加や変更します。</li>
+<li><b>固定費登録</b>：家賃など、毎月決まって出るお金を、金額と払う日と一緒に登録します。</li>
+<li><b>予算設定</b>：カテゴリごとに、1期の予算を決めます。</li>
+<li><b>貯蓄目標</b>：貯金の目標を作ります(下で説明します)。</li>
+<li><b>アカウント</b>：ログアウトできます。</li>
+</ul>
+<h3>貯蓄目標を作る</h3>
+<p>「+ 目標を追加」で、名前、目標金額、毎月の貯蓄目標額を入れます。毎月の額を決めると、余剰金の計算で、自動的に差し引かれます。ボーナスで貯める予定も入れられます。</p>
+</div>
+<div class="ph" aria-label="仮の画面: 編集">
+  <span class="lbl">図 編集</span>
+  <div class="pc"><div class="pt">起算日</div><div class="r"><span>毎月</span><b>1日</b></div></div>
+  <div class="pc"><div class="pt">余剰金の警告</div><div class="r"><span>未満で赤く</span><b>30,000円</b></div></div>
+  <div class="pc"><div class="pt">口座</div>
+    <div class="r"><span>財布</span><b>35,000円</b></div><div class="r"><span>銀行</span><b>250,000円</b></div><div class="btn g">+ 口座を追加</div></div>
+  <div class="pc"><div class="pt">貯蓄目標</div>
+    <div class="r"><span>旅行</span><b>目標 300,000円</b></div><div class="sm">毎月 20,000円</div><div class="btn g">+ 目標を追加</div></div>
+</div></div>
+</section>
+
+<section id="advance">
+<h2>立て替えと振替</h2>
+<div class="two"><div>
+<h3>立て替え</h3>
+<p>友人の分を先に払ったときなど、あとで返してもらうお金を記録します。</p>
+<ol>
+<li>「入力」で「立替」を選び、金額、相手、口座を入れて保存します。</li>
+<li>返してもらったら、ホームの「立て替え(未精算)」から立て替え管理の画面を開き、精算します。</li>
+<li>精算すると、「未精算」から「精算済み」に移ります。</li>
+</ol>
+<p>立て替え管理では、相手ごとの絞り込みや、一覧のコピーもできます。</p>
+<div class="tip">立て替え中のお金は、今期余剰金から引いて表示されます。精算すると、元に戻ります。</div>
+<h3>振替</h3>
+<p>お金が口座から口座へ動いたときの記録です。たとえば、銀行から財布に引き出したときや、電子マネーにチャージしたときに使います。支出にも収入にも数えません。ホームの固定費の「振替する」からも入れられます。</p>
+</div>
+<div class="ph" aria-label="仮の画面: 立て替え管理">
+  <span class="lbl">図 立て替え管理</span>
+  <div class="chips"><span class="chip on">未精算</span><span class="chip">精算済み</span></div>
+  <div class="pc"><div class="pt">未精算の合計</div><div class="big">3,000円</div></div>
+  <div class="pc"><div class="r"><span>12/18 ランチ</span><b>1,800円</b></div><div class="sm">相手：Aさん</div></div>
+  <div class="pc"><div class="r"><span>12/22 タクシー</span><b>1,200円</b></div><div class="sm">相手：Bさん</div></div>
+  <div class="btn g">+ 立て替えを追加</div>
+</div></div>
+</section>
+
+<section id="saving">
+<h2>貯金の使い方</h2>
+<div class="two"><div>
+<p>貯金を使うとき、貯金に追加で入れるときは、目標の画面から記録します。</p>
+<h3>貯金から使う</h3>
+<ol>
+<li>ホームの貯蓄目標から、目標を開きます。</li>
+<li>「貯金から使う」を選び、金額、日付、口座を入れます。</li>
+<li>保存すると、その目標の貯金額が減ります。</li>
+</ol>
+<h3>余剰金が足りないとき</h3>
+<p>入力の画面で「貯金から使う」を選ぶと、目標の一覧が出ます。使う目標を選ぶと、足りない額が、あらかじめ入った状態で、使う画面が開きます。</p>
+<div class="caution">その目標の貯金額が、足りない額より少ないときは、画面にその旨が出ます。</div>
+<h3>貯金に貯める</h3>
+<p>目標の画面で「貯金に貯める」を選ぶと、決まった額とは別に、貯金を追加できます。</p>
+<h3>履歴</h3>
+<p>使った記録と貯めた記録は、目標の編集画面に並びます。そこから直したり、消したりできます。</p>
+</div>
+<div class="ph" aria-label="仮の画面: 貯金から使う">
+  <span class="lbl">図 貯金から使う</span>
+  <div class="pc"><div class="pt">使う目標を選ぶ</div>
+    <div class="r"><span>旅行</span><b>120,000円</b></div>
+    <div class="r"><span>家電</span><b>40,000円</b></div></div>
+  <div class="pc"><div class="pt">旅行から使う</div>
+    <div class="sm">この目標の貯金：120,000円</div>
+    <div class="pt">金額</div><div class="fld">2,500</div>
+    <div class="pt">日付</div><div class="fld">2026/12/20</div>
+    <div class="btn">保存する</div><div class="btn g">戻る</div></div>
+</div></div>
+</section>
+
+<section id="faq">
+<h2>よくある疑問</h2>
+<dl class="faq">
+<dt>累計余剰金が、マイナスになるのはなぜですか。</dt>
+<dd>期の初めに取り分けた額より、流動費(予算に入っていない支出)が多かったからです。立て替え中のお金があるときも、その分が引かれて、マイナスに見えます。精算すると戻ります。</dd>
+<dt>数字を赤く出す金額は、変えられますか。</dt>
+<dd>「編集」の「余剰金の警告」で変えられます。</dd>
+<dt>予算の棒が、実際に使った額なのはなぜですか。</dt>
+<dd>どれだけ使ったかを、そのまま見られるようにするためです。余剰金は、決めた予算の額で計算しているため、使い残しの分だけ、棒の合計が収入より少なくなります。</dd>
+<dt>入力を間違えました。</dt>
+<dd>集計の一覧、またはホームのカレンダーで、その記録を開くと、直したり、消したりできます。</dd>
+<dt>財布の残高が、実際と合いません。</dt>
+<dd>入力もれがないか、一覧で探します。銀行の明細や、電子マネーの履歴と、1件ずつ見比べると見つかります。</dd>
+<dt>画面が古いままです。</dt>
+<dd>アプリを閉じてから、開き直します。それでも変わらないときは、ページを再読み込みします。</dd>
+</dl>
+</section>
+
+<section id="log">
+<h2>更新履歴</h2>
+<table class="log">
+<tr><td>12/26-F</td><td>期ごとの比較のグラフの「予算」を、実際に使った額に変更</td></tr>
+<tr><td>12/26-E</td><td>グラフの金額を「10,000円」の形に変更。数字の重なりを解消</td></tr>
+<tr><td>12/26-D</td><td>期ごとの比較のグラフを作り直し(期のボタン、金額の一覧、項目ごとの推移)</td></tr>
+<tr><td>12/26-C</td><td>期ごとの比較のグラフを追加</td></tr>
+<tr><td>12/26-B</td><td>ホームの累計余剰金に、立て替え精算後の金額を表示</td></tr>
+<tr><td>12/26-A</td><td>余剰金が少ないときの赤い表示と、入力時の警告を追加</td></tr>
+<tr><td>12/25 各版</td><td>集計の画面を整理。貯蓄推移を追加。ホームの貯蓄目標にチェックを追加</td></tr>
+<tr><td>12/19-A</td><td>「貯金から使う / 貯金に貯める」を追加</td></tr>
+</table>
+</section>
+</main>
+</div>
+</body>
+</html>
