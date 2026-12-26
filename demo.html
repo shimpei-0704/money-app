@@ -353,14 +353,14 @@
 </style>
 </head>
 <body><style>
-#demoBar{position:fixed;top:0;left:0;right:0;z-index:9999;background:#0c0f10;border-bottom:1px solid #2d3632;color:#e8ecea;font:13px/1.5 system-ui,"Hiragino Sans","Yu Gothic",sans-serif;padding:6px 14px;text-align:center}
+#demoBar{position:static;margin:0 0 10px;border:1px solid #2d3632;border-radius:12px;background:#0c0f10;border-bottom:1px solid #2d3632;color:#e8ecea;font:13px/1.5 system-ui,"Hiragino Sans","Yu Gothic",sans-serif;padding:6px 14px;text-align:center}
 #demoBar b{color:#3fb89a} #demoBar small{display:block;color:#9aa7a1;font-size:11px}
-body{padding-top:62px}
+#logoutBtn{display:none!important}
 </style>
-<div id="demoBar"><div id="demoTxt"></div><small>見本です。金額や名前はすべて仮のもので、操作しても、ページを開き直すと元に戻ります。</small></div>
+
 <script>
 const EX={home:'ホーム：今のお金の状況が分かります。大きい数字が、自由に使えるお金(余剰金)です。',input:'入力：使ったお金や、入ったお金を記録します。金額・カテゴリ・口座を選んで保存します。',summary:'集計：お金の動きを、数字とグラフで見ます。期のボタンで、期ごとの金額を比べられます。',shopping:'買い物：買うものをメモします。買ったらチェックを入れます。',edit:'編集：口座、固定費、予算、貯蓄目標などの設定をします。'};
-function setEx(){const a=document.getElementById('screenArea');const k=a&&a.dataset.screen;document.getElementById('demoTxt').innerHTML=EX[k]?'<b>'+EX[k].split('：')[0]+'</b>　'+EX[k].split('：')[1]:'<b>みらい家計簿</b>　下のボタンで画面を切り替えます。';}
+function setEx(){const t=document.getElementById('demoTxt');if(!t)return;const a=document.getElementById('screenArea');const k=a&&a.dataset.screen;t.innerHTML=EX[k]?'<b>'+EX[k].split('：')[0]+'</b>　'+EX[k].split('：')[1]:'<b>みらい家計簿</b>　下のボタンで画面を切り替えます。';}
 setInterval(setEx,300);setEx();
 </script>
 
@@ -382,7 +382,7 @@ setInterval(setEx,300);setEx();
 
   <!-- ===== Main shell ===== -->
   <div id="shell">
-    <div id="screenArea"></div>
+    <div id="demoBar"><div id="demoTxt"></div><small>見本です。金額や名前はすべて仮のもので、操作しても、ページを開き直すと元に戻ります。</small></div><div id="screenArea"></div>
 
     
     <div id="tabbar">
@@ -403,7 +403,7 @@ const D={"categories": [{"id": "c1", "name": "食費", "type": "expense", "color
 const initializeApp=()=>({}),getAuth=()=>({}),getFirestore=()=>({});const auth={},db={},fbApp={};
 const setPersistence=()=>{},browserLocalPersistence=1;
 const onAuthStateChanged=(a,cb)=>setTimeout(()=>cb({uid:'u'}),0);
-const createUserWithEmailAndPassword=0,signInWithEmailAndPassword=0,signOut=0;
+const createUserWithEmailAndPassword=0,signInWithEmailAndPassword=0,signOut=async()=>{};
 const collection=(db,...p)=>({col:p[p.length-1]});
 const doc=(db,...p)=>({p});
 const _setDoc=async(r,d)=>{window.__W.push(d)},_addDoc=async(c,d)=>{const id='n'+Math.random();(D[c.col]=D[c.col]||[]).push({id,...d});window.__fire(c.col);return {id}},_deleteDoc=async()=>{},_updateDoc=async(r,d)=>{const col=r.p[2],id=r.p[3];const o=(D[col]||[]).find(x=>x.id===id);if(o)Object.assign(o,d);window.__fire(col)},deleteField=()=>0,query=x=>x;
